@@ -1,0 +1,32 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  title     String   @map("title")
+  message   String   @map("message")
+  type      String   @map("type") // task_reminder, ptp_reminder, new_assignment, system
+  isRead    Boolean  @default(false) @map("is_read")
+  link      String?  @map("link")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("notifications")
+}
+
+model NotificationSettings {
+  id             String  @id @default(uuid())
+  userId         String  @unique @map("user_id")
+  emailEnabled   Boolean @default(true) @map("email_enabled")
+  taskReminders  Boolean @default(true) @map("task_reminders")
+  ptpReminders   Boolean @default(true) @map("ptp_reminders")
+
+  @@map("notification_settings")
+}

@@ -1,0 +1,34 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+model Interaction {
+  id        String   @id @default(uuid())
+  debtorId  String   @map("debtor_id")
+  userId    String   @map("user_id") // manager/collector id or 'system'
+  type      String   @map("type") // CALL, SMS, EMAIL, MEET, SYSTEM
+  direction String   @map("direction") // INBOUND, OUTBOUND, SYSTEM
+  status    String   @map("status") // ANSWERED, NO_ANSWER, BUSY, FAILED, SYSTEM
+  comment   String?  @map("comment")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("interactions")
+}
+
+model Script {
+  id        String   @id @default(uuid())
+  title     String   @map("title")
+  content   String   @map("content")
+  category  String   @map("category") // e.g. FIRST_CONTACT, NEGOTIATION, PTP_REMINDER
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("scripts")
+}

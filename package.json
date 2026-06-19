@@ -1,0 +1,23 @@
+{
+  "name": "soft-collection-crm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Modular CRM on Microservices",
+  "workspaces": [
+    "services/*",
+    "shared",
+    "frontend"
+  ],
+  "scripts": {
+    "prepare": "husky install",
+    "lint": "eslint \"services/*/src/**/*.ts\" \"frontend/src/**/*.{ts,tsx}\"",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\""
+  },
+  "devDependencies": {
+    "husky": "^8.0.3",
+    "lint-staged": "^15.2.2",
+    "eslint": "^8.57.0",
+    "prettier": "^3.2.5",
+    "typescript": "~5.8.2"
+  }
+}

@@ -1,0 +1,63 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+model Debtor {
+  id                  String          @id @default(uuid())
+  firstName           String          @map("first_name")
+  lastName            String          @map("last_name")
+  middleName          String?         @map("middle_name")
+  phone               String?         @map("phone")
+  email               String?         @map("email")
+  passportSeries      String?         @map("passport_series")
+  passportNumber      String?         @map("passport_number")
+  birthDate           DateTime?       @map("birth_date")
+  registrationAddress String?         @map("registration_address")
+  actualAddress       String?         @map("actual_address")
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
+  deletedAt           DateTime?       @map("deleted_at")
+  createdById         String          @map("created_by_id")
+  contracts           Contract[]
+  history             DebtorHistory[]
+
+  @@map("debtors")
+}
+
+model Contract {
+  id              String          @id @default(uuid())
+  contractNumber  String          @unique @map("contract_number")
+  debtorId        String          @map("debtor_id")
+  totalAmount     Float           @map("total_amount")
+  remainingAmount Float           @map("remaining_amount")
+  currency        String          @default("RUB") @map("currency")
+  status          String          @default("NEW") @map("status")
+  assignedToId    String?         @map("assigned_to_id")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+  debtor          Debtor          @relation(fields: [debtorId], references: [id], onDelete: Cascade)
+  history         DebtorHistory[]
+
+  @@map("contracts")
+}
+
+model DebtorHistory {
+  id           String    @id @default(uuid())
+  debtorId     String    @map("debtor_id")
+  contractId   String?   @map("contract_id")
+  changedField String    @map("changed_field")
+  oldValue     String?   @map("old_value")
+  newValue     String    @map("new_value")
+  changedById  String    @map("changed_by_id")
+  changedAt    DateTime  @default(now()) @map("changed_at")
+  debtor       Debtor    @relation(fields: [debtorId], references: [id], onDelete: Cascade)
+  contract     Contract? @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@map("debtor_histories")
+}

@@ -1,0 +1,36 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+model PipelineStage {
+  id          String             @id @default(uuid())
+  name        String             @unique @map("name")
+  description String?            @map("description")
+  order       Int                @map("order")
+  isSystem    Boolean            @default(false) @map("is_system")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+  pipelines   ContractPipeline[]
+
+  @@map("pipeline_stages")
+}
+
+model ContractPipeline {
+  id         String        @id @default(uuid())
+  contractId String        @unique @map("contract_id")
+  debtorId   String        @default("") @map("debtor_id")
+  stageId    String        @map("stage_id")
+  movedById  String        @map("moved_by_id")
+  movedAt    DateTime      @default(now()) @map("moved_at")
+  createdAt  DateTime      @default(now()) @map("created_at")
+  updatedAt  DateTime      @updatedAt @map("updated_at")
+  stage      PipelineStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+
+  @@map("contract_pipelines")
+}

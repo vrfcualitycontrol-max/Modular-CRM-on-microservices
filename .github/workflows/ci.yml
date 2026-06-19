@@ -1,0 +1,99 @@
+name: CI — Lint, Test & Build
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  # ─────────────────────────────────────────────
+  # Фронтенд
+  # ─────────────────────────────────────────────
+  frontend:
+    name: Frontend (Lint + Test + Build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: cd frontend && npm ci
+
+      - name: Lint
+        run: cd frontend && npm run lint
+
+      - name: Test
+        run: cd frontend && npm test -- --run
+
+      - name: Build
+        run: cd frontend && npm run build
+
+  # ─────────────────────────────────────────────
+  # Микросервисы (параллельная матрица)
+  # ─────────────────────────────────────────────
+  services:
+    name: ${{ matrix.service }} (Lint + Test + Build)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - auth-service
+          - users-service
+          - debtors-service
+          - pipeline-service
+          - tasks-service
+          - interactions-service
+          - ptp-service
+          - analytics-service
+          - notifications-service
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: services/${{ matrix.service }}/package-lock.json
+
+      - name: Install dependencies
+        run: cd services/${{ matrix.service }} && npm ci
+
+      - name: Lint
+        run: cd services/${{ matrix.service }} && npm run lint
+
+      - name: Test
+        run: cd services/${{ matrix.service }} && npm test -- --passWithNoTests
+
+      - name: Build
+        run: cd services/${{ matrix.service }} && npm run build
+
+  # ─────────────────────────────────────────────
+  # Docker Build (проверка что все Dockerfile-ы корректны)
+  # ─────────────────────────────────────────────
+  docker-build:
+    name: Docker Build Check
+    runs-on: ubuntu-latest
+    needs: [frontend, services]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build all service images
+        run: |
+          for service in auth users debtors pipeline tasks interactions ptp analytics notifications; do
+            echo "Building $service-service..."
+            docker build ./services/$service-service -f ./services/$service-service/Dockerfile -t crm-$service:ci
+          done
+          echo "Building frontend..."
+          docker build ./frontend -f ./frontend/Dockerfile -t crm-frontend:ci
