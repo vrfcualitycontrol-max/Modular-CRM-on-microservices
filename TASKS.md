@@ -1,0 +1,303 @@
+# 📋 ЗАДАЧИ ПО ДОРАБОТКЕ ПРОЕКТА
+## Modular CRM on Microservices — Скоп работ по соответствию ТЗ и MASTER_PLAN
+
+> **Дата аудита:** 09.07.2026
+> **Общая готовность:** ~65–70% к продакшн-состоянию
+> **Методология:**
+> - `[ ]` — не выполнено
+> - `[/]` — в процессе
+> - `[x]` — выполнено
+> - 🔴 Критично | 🟡 Важно | 🟢 Желательно
+
+---
+
+## ЭТАП 1 — КРИТИЧЕСКИЕ БАГИ (Frontend ↔ Backend API)
+
+> **Проблема:** Большинство страниц фронтенда нерабочие из-за несоответствия URL, имён полей и статусов между фронтом и бэком.
+
+### Задача 1.1 — Исправление Analytics API (🔴 Критично)
+
+> Фронтенд вызывает 6 эндпоинтов, ни один из которых не совпадает с реальными путями бэкенда.
+
+- [ ] **1.1.1** Добавить в `analytics-service` эндпоинт `GET /kpi/dashboard` (или переименовать `GET /dashboard`)
+- [ ] **1.1.2** Добавить в `analytics-service` эндпоинт `GET /collection-chart` (сейчас: `GET /collection-rate?period=...`)
+- [ ] **1.1.3** Добавить в `analytics-service` эндпоинт `GET /stage-distribution` (сейчас: `GET /pipeline-conversion`)
+- [ ] **1.1.4** Добавить в `analytics-service` эндпоинт `GET /interaction-stats` (нет вообще)
+- [ ] **1.1.5** Добавить в `analytics-service` эндпоинт `GET /export/debtors` (сейчас только `POST /export`)
+- [ ] **1.1.6** Переименовать/добавить `analytics-service` эндпоинт `GET /export/report` → вернуть Excel отчёт
+- [ ] **1.1.7** Обновить `frontend/src/api/analytics.ts` — привести URL под реальные бэкенд-пути
+
+### Задача 1.2 — Исправление Debtors/Contracts API (🔴 Критично)
+
+> ContractsPage полностью сломана; DebtorDetailPage не загружает взаимодействия и PTP.
+
+- [ ] **1.2.1** Добавить в `debtors-service` эндпоинт `GET /contracts/all` для ContractsPage
+- [ ] **1.2.2** Добавить `GET /debtors/:id/interactions` + `POST /debtors/:id/interactions` в debtors-service ИЛИ переписать `debtorsApi.createInteraction()` чтобы вызывал `/api/interactions`
+- [ ] **1.2.3** Добавить `GET /debtors/:id/ptps` в debtors-service ИЛИ переписать `debtorsApi.getDebtorPTPs()` чтобы вызывал `/api/ptp/debtor/:debtorId`
+- [ ] **1.2.4** Исправить мисматч поля `fullName` — бэкенд хранит `firstName`/`lastName` отдельно; фронтенд CreateDebtorDto отправляет `fullName` как одну строку → форма создания должника не работает
+
+### Задача 1.3 — Исправление Auth API (🔴 Критично)
+
+> SettingsPage не может сменить пароль; эндпоинт не существует.
+
+- [ ] **1.3.1** Добавить в `auth-service` эндпоинт `POST /auth/change-password` (принимает `currentPassword`, `newPassword`)
+- [ ] **1.3.2** Убрать hardcoded `http://localhost:8080` из `auth.service.ts` (строка resetPassword URL) — вынести в `FRONTEND_URL` env-переменную
+- [ ] **1.3.3** Убедиться что `PATCH /auth/profile` существует и работает корректно
+
+### Задача 1.4 — Исправление WebSocket событий (🔴 Критично)
+
+> Нотификации в реальном времени не доходят до клиента из-за несоответствия имён событий.
+
+- [ ] **1.4.1** В `notifications-service` убедиться что emit событие называется `notification.new`
+- [ ] **1.4.2** В `frontend/src/hooks/useWebSocket.ts` — исправить прослушку с `'notification'` на `'notification.new'`
+- [ ] **1.4.3** Убрать прослушку `'task:due'` и `'ptp:broken'` (gateway их не эмитит) или добавить соответствующие emit в notifications gateway
+- [ ] **1.4.4** В `frontend/src/hooks/useWebSocket.ts` использовать `VITE_WS_URL` из env вместо hardcoded `'/'`
+
+### Задача 1.5 — Исправление типов и статусов (🔴 Критично)
+
+> Enum-значения в фронтенде не совпадают с бэкендом.
+
+- [ ] **1.5.1** Привести `ContractStatus` в `frontend/src/types/index.ts` к значениям бэкенда (`NEW | ACTIVE | PAID | PARTIAL | WRITTEN_OFF | COURT`)
+- [ ] **1.5.2** Привести `PTPStatus` в типах фронтенда к значениям бэкенда (`PENDING | FULFILLED | PARTIAL | BROKEN`)
+- [ ] **1.5.3** Привести `TaskType` в типах фронтенда к ТЗ — добавить `'email' | 'sms'`, убрать `'payment'`
+- [ ] **1.5.4** Добавить `'OVERDUE'` в `TaskStatus` на фронтенде (бэкенд его использует)
+- [ ] **1.5.5** Добавить маппинг роли `VIEWER` → `'viewer'` в `authApi.me()` нормализации
+
+---
+
+## ЭТАП 2 — НЕДОСТАЮЩИЙ ФУНКЦИОНАЛ (Backend)
+
+### Задача 2.1 — Pipeline Service (🟡 Важно)
+
+- [ ] **2.1.1** Добавить `PATCH /pipeline/stages/:id` — редактирование этапа (название, цвет, порядок)
+- [ ] **2.1.2** Добавить `GET /pipeline/stats` — статистика по этапам (количество контрактов, суммарный долг)
+- [ ] **2.1.3** Создать seed-файл `pipeline-service/prisma/seed.ts` с 8 стандартными этапами: Новый, Контакт установлен, Переговоры, Обещание платежа, Частичная оплата, Проблемный, Суд, Закрыт
+- [ ] **2.1.4** Исправить баг в `pipeline.service.ts`: при создании новой записи использовать `debtorId` из DTO, а не `oldPipeline?.debtorId || ''`
+- [ ] **2.1.5** Добавить запуск seed в docker-compose или в Dockerfile.dev (автосид при старте)
+
+### Задача 2.2 — Tasks Service (🟡 Важно)
+
+- [ ] **2.2.1** Добавить поле `type` (enum: CALL | EMAIL | SMS | MEETING | DOCUMENT | OTHER) в Prisma schema tasks-service
+- [ ] **2.2.2** Добавить поле `createdById` в Prisma schema задач (ссылка на userId создателя)
+- [ ] **2.2.3** Добавить генерацию Prisma-миграции для задач после изменений схемы
+- [ ] **2.2.4** Исправить `bulkCreateTasks` — использовать `prisma.task.createMany()` вместо цикла с `createTask()`
+- [ ] **2.2.5** Верифицировать что `GET /tasks/calendar` корректно задекларирован в tasks.controller.ts
+
+### Задача 2.3 — Interactions Service (🟡 Важно)
+
+- [ ] **2.3.1** Добавить публикацию NATS события `interaction.created` при создании взаимодействия
+- [ ] **2.3.2** Исправить/привести к нормальным enum-значениям тип `'SYSTEM'` в полях direction/status/type
+
+### Задача 2.4 — Users Service (🟡 Важно)
+
+- [ ] **2.4.1** Исправить `DATABASE_URL` в `docker-compose.yml` для `users-service` — изменить `?schema=auth` на корректное значение
+- [ ] **2.4.2** Верифицировать что `PATCH /:id/deactivate` задекларирован в users.controller.ts
+
+### Задача 2.5 — Auth Service (🟡 Важно)
+
+- [ ] **2.5.1** Исправить `GET /me` — делать свежий запрос в БД вместо возврата JWT payload (чтобы `lastLoginAt` и profile updates были актуальными)
+- [ ] **2.5.2** Добавить маршрут `POST /auth/change-password` с проверкой текущего пароля
+
+### Задача 2.6 — Analytics Service (🟡 Важно)
+
+- [ ] **2.6.1** Заменить `$queryRawUnsafe` в `getCollectionRate()` на `$queryRaw` с параметризованным запросом (fix SQL injection risk)
+- [ ] **2.6.2** Настроить использование read-only пользователя `crm_analytics_ro` в analytics-service — добавить `init-analytics-ro.sql` в docker-compose как второй init-скрипт
+
+### Задача 2.7 — Notifications Service (🟢 Желательно)
+
+- [ ] **2.7.1** Реализовать отправку email-уведомлений через nodemailer (сейчас `emailEnabled` в settings есть, но писем нет)
+- [ ] **2.7.2** Ограничить WebSocket CORS (`origin: '*'`) — вынести в env-переменную `CORS_ORIGIN`
+
+---
+
+## ЭТАП 3 — НЕДОСТАЮЩИЙ ФУНКЦИОНАЛ (Frontend)
+
+### Задача 3.1 — API-слой фронтенда (🔴 Критично)
+
+- [ ] **3.1.1** Создать `frontend/src/api/interactions.ts` — обёртка над interactions-service (`GET /interactions/debtor/:id`, `POST /interactions`, `GET /scripts`)
+- [ ] **3.1.2** Создать `frontend/src/api/users.ts` — обёртка над users-service (`GET /users`, `GET /users/:id`, `PATCH /users/:id`, `PATCH /users/:id/deactivate`)
+- [ ] **3.1.3** Перенести PTP-вызовы из `debtors.ts` в отдельный `frontend/src/api/ptp.ts`
+
+### Задача 3.2 — Страница Dashboard (🔴 Критично)
+
+- [ ] **3.2.1** Исправить все API-вызовы в DashboardPage (привести к реальным эндпоинтам после выполнения задачи 1.1)
+- [ ] **3.2.2** Добавить обработку состояний loading/error для всех виджетов
+
+### Задача 3.3 — Страница DebtorDetailPage (🔴 Критично)
+
+- [ ] **3.3.1** Переключить вызов взаимодействий на `interactionsApi.getByDebtor(debtorId)` из `src/api/interactions.ts`
+- [ ] **3.3.2** Переключить вызов PTP на `ptpApi.getByDebtor(debtorId)` из `src/api/ptp.ts`
+- [ ] **3.3.3** Переключить создание взаимодействия на `interactionsApi.create(dto)` из `src/api/interactions.ts`
+
+### Задача 3.4 — Страница ContractsPage (🔴 Критично)
+
+- [ ] **3.4.1** После добавления `GET /debtors/contracts/all` в бэкенде — проверить и исправить вызов в ContractsPage
+- [ ] **3.4.2** Добавить фильтрацию по статусу с учётом реальных enum-значений бэкенда
+
+### Задача 3.5 — Страница AnalyticsPage (🔴 Критично)
+
+- [ ] **3.5.1** Исправить все API-вызовы после выполнения задачи 1.1
+
+### Задача 3.6 — Страница SettingsPage (🟡 Важно)
+
+- [ ] **3.6.1** Подключить API `notifications.ts` для загрузки и сохранения настроек уведомлений (сейчас чекбоксы статичны)
+- [ ] **3.6.2** Подключить вызов `PATCH /users/:id` для обновления профиля пользователя
+- [ ] **3.6.3** После добавления `POST /auth/change-password` — проверить что форма смены пароля работает
+- [ ] **3.6.4** Реализовать раздел "Пользователи" в Admin-панели через `usersApi` (список, деактивация)
+- [ ] **3.6.5** Реализовать раздел "Этапы Pipeline" в Admin-панели (CRUD этапов через pipeline API)
+
+### Задача 3.7 — Аутентификация и безопасность (🟡 Важно)
+
+- [ ] **3.7.1** Добавить `PrivateRoute` компонент — редиректить неаутентифицированных пользователей на `/login`
+- [ ] **3.7.2** Убрать `refreshToken` из `localStorage` — хранить только `accessToken`, полагаться на HttpOnly cookie для refresh
+
+### Задача 3.8 — Форма создания должника (🔴 Критично)
+
+- [ ] **3.8.1** Разделить поле `fullName` на `firstName` и `lastName` в форме создания должника (DebtorsPage) — привести к типам бэкенда
+- [ ] **3.8.2** Проверить все поля CreateDebtorDto на соответствие Prisma-схеме debtors-service
+
+### Задача 3.9 — Очистка легаси-кода (🟢 Желательно)
+
+- [ ] **3.9.1** Переместить или удалить `src/components/ApiNavigator.tsx` (13KB, не используется)
+- [ ] **3.9.2** Переместить или удалить `src/components/BudgetCalculator.tsx` (17KB, не используется)
+- [ ] **3.9.3** Переместить или удалить `src/components/CollectorSimulator.tsx` (56KB, не используется)
+- [ ] **3.9.4** Переместить или удалить `src/components/GanttChart.tsx` (19KB, не используется)
+- [ ] **3.9.5** Переместить или удалить `src/components/GeminiArchitect.tsx` (12KB, не используется)
+- [ ] **3.9.6** Переместить или удалить `src/components/SchemaVisualizer.tsx` (12KB, не используется)
+- [ ] **3.9.7** Переместить `src/data.ts` (37KB mock-данные) в `src/_legacy/` или удалить
+- [ ] **3.9.8** Убрать verify-скрипты из src директорий сервисов (`verify_phase2.ts`, `verify_phase3.ts`, `verify_phase4.ts` в tasks-service)
+- [ ] **3.9.9** Убрать legacy типы из `src/types/index.ts` (`Sprint`, `FieldInfo`, `TableInfo`)
+
+---
+
+## ЭТАП 4 — ИНФРАСТРУКТУРА
+
+### Задача 4.1 — Docker & Compose исправления (🟡 Важно)
+
+- [ ] **4.1.1** Исправить CRLF (`\r`) в строках volume-маунтов `docker-compose.yml` — конвертировать в LF
+- [ ] **4.1.2** Убрать дублирующийся маунт `./shared:/shared:ro` в секции `auth-service` (дважды)
+- [ ] **4.1.3** Исправить `users-service DATABASE_URL` — убрать некорректный `?schema=auth` параметр (задача 2.4.1)
+- [ ] **4.1.4** Добавить второй init-скрипт в postgres volumes: `./infra/init-analytics-ro.sql:/docker-entrypoint-initdb.d/02-init-analytics-ro.sql:ro`
+
+### Задача 4.2 — Prisma (🟡 Важно)
+
+- [ ] **4.2.1** Создать Prisma-миграции для всех сервисов (`prisma migrate dev`) или задокументировать использование `db push`
+- [ ] **4.2.2** Заменить `String`-поля-псевдо-enum в tasks/ptp схемах на настоящие Prisma `enum` типы
+- [ ] **4.2.3** Добавить индексы в debtors-service schema: `@@index([phone])`, `@@index([lastName, firstName])` в Debtor; `@@index([contractNumber])` в Contract
+- [ ] **4.2.4** Создать seed-файл для pipeline-service (задача 2.1.3)
+
+### Задача 4.3 — Production Deployment (Phase 7) (🟢 Желательно)
+
+- [ ] **4.3.1** Создать `docker-compose.prod.yml` с продакшн-настройками
+- [ ] **4.3.2** Настроить SSL/Let's Encrypt в Nginx
+- [ ] **4.3.3** Создать `.github/workflows/deploy.yml` — CD пайплайн для деплоя
+- [ ] **4.3.4** Вынести `FRONTEND_URL` в env-переменные (для ссылки в письмах reset-password)
+- [ ] **4.3.5** Ограничить WebSocket CORS в нотификациях — вынести `origin` в env
+- [ ] **4.3.6** Проверить и настроить SMTP для email-нотификаций в продакшне
+
+---
+
+## ЭТАП 5 — ТЕСТИРОВАНИЕ (Phase 6)
+
+> **ВАЖНО:** Заявленное покрытие в MASTER_PLAN (~70% backend, ~60% frontend) НЕ достигнуто. Реальное — <20% backend, <15% frontend.
+
+### Задача 5.1 — Backend тесты (🟡 Важно)
+
+- [ ] **5.1.1** Написать unit-тесты для `users-service` (findAll, findById, update, deactivate)
+- [ ] **5.1.2** Написать unit-тесты для `tasks-service` (create, complete, calendar, bulkCreate, overdue cron)
+- [ ] **5.1.3** Написать unit-тесты для `interactions-service` (create, findByDebtor, scripts CRUD)
+- [ ] **5.1.4** Написать unit-тесты для `analytics-service` (dashboard, collectionRate, ptpFulfillment, export)
+- [ ] **5.1.5** Написать unit-тесты для `notifications-service` (list, markRead, WS gateway, NATS handlers)
+- [ ] **5.1.6** Расширить тесты `auth-service` — добавить тесты для forgotPassword, resetPassword, changePassword (целевое покрытие: ≥70%)
+- [ ] **5.1.7** Расширить тесты `debtors-service` — добавить тесты для contracts CRUD, history, import (целевое покрытие: ≥70%)
+- [ ] **5.1.8** Расширить тесты `pipeline-service` — добавить тесты для create/update stage, stats (целевое покрытие: ≥70%)
+- [ ] **5.1.9** Расширить тесты `ptp-service` — добавить тесты для daily cron, payment import (целевое покрытие: ≥70%)
+
+### Задача 5.2 — Frontend тесты (🟢 Желательно)
+
+- [ ] **5.2.1** Написать тесты для `DashboardPage` (моки API, отображение KPI виджетов)
+- [ ] **5.2.2** Написать тесты для `DebtorDetailPage` (загрузка данных, вкладки, взаимодействия)
+- [ ] **5.2.3** Написать тесты для `ContractsPage` (список, фильтры)
+- [ ] **5.2.4** Написать тесты для `PipelinePage` (рендер колонок, drag-and-drop mock)
+- [ ] **5.2.5** Написать тесты для `TasksPage` (список, создание, смена статуса)
+- [ ] **5.2.6** Написать тесты для `AnalyticsPage` (графики, экспорт)
+- [ ] **5.2.7** Написать тесты для `SettingsPage` (смена пароля, настройки уведомлений)
+- [ ] **5.2.8** Написать тесты для `useWebSocket` hook
+- [ ] **5.2.9** Написать тесты для `useDebounce` hook
+
+### Задача 5.3 — E2E тесты (🟢 Желательно)
+
+- [ ] **5.3.1** Настроить Playwright или Cypress
+- [ ] **5.3.2** E2E тест: Логин → Dashboard → Список должников → Создание должника
+- [ ] **5.3.3** E2E тест: Pipeline — перетаскивание карточки между этапами
+- [ ] **5.3.4** E2E тест: Tasks — создание задачи, выполнение
+
+---
+
+## ЭТАП 6 — КАЧЕСТВО КОДА И АРХИТЕКТУРА
+
+### Задача 6.1 — Безопасность (🟡 Важно)
+
+- [ ] **6.1.1** Убрать `refreshToken` из localStorage (задача 3.7.2)
+- [ ] **6.1.2** Заменить `$queryRawUnsafe` на `$queryRaw` в analytics-service (задача 2.6.1)
+- [ ] **6.1.3** Ограничить WebSocket CORS (задача 2.7.2)
+- [ ] **6.1.4** Вынести `FRONTEND_URL` в env (задача 4.3.4)
+- [ ] **6.1.5** Провести аудит всех env-переменных — убедиться что секреты не в docker-compose defaults
+
+### Задача 6.2 — CI/CD (🟡 Важно)
+
+- [ ] **6.2.1** Проверить и обновить `.github/workflows/ci.yml` — убедиться что запускает тесты всех сервисов
+- [ ] **6.2.2** Добавить lint-проверку в CI pipeline
+- [ ] **6.2.3** Добавить покрытие тестами как gate в CI (fail if <50%)
+- [ ] **6.2.4** Создать `.github/workflows/deploy.yml` для автодеплоя
+
+### Задача 6.3 — Документация (🟢 Желательно)
+
+- [ ] **6.3.1** Обновить `README.md` — добавить актуальные инструкции по запуску с seed-данными
+- [ ] **6.3.2** Обновить `CHANGELOG.md` с описанием всех исправлений
+- [ ] **6.3.3** Документировать в README мисматч между dev и prod конфигурациями
+- [ ] **6.3.4** Swagger-доки для всех сервисов — убедиться что актуальны
+
+---
+
+## 📊 СВОДНАЯ ТАБЛИЦА ГОТОВНОСТИ
+
+| Компонент | Готовность | Критичные баги | Приоритет |
+|---|---|---|---|
+| Auth Service | 🟢 85% | change-password endpoint, hardcoded URL | Высокий |
+| Users Service | 🟡 75% | wrong DB schema | Средний |
+| Debtors Service | 🟢 90% | fullName field split, /contracts/all missing | Высокий |
+| Pipeline Service | 🟡 80% | no seed, debtorId bug, missing PATCH/stats | Высокий |
+| Tasks Service | 🟡 80% | type/createdById fields missing | Средний |
+| Interactions Service | 🟡 75% | NATS event missing, no frontend API | Средний |
+| PTP Service | 🟢 90% | нет | Низкий |
+| Analytics Service | 🟡 70% | **все эндпоинты не совпадают с фронтом** | Критично |
+| Notifications Service | 🟢 85% | WS event name mismatch | Высокий |
+| Frontend — LoginPage | 🟢 90% | refreshToken в localStorage | Средний |
+| Frontend — Dashboard | 🔴 20% | **все API вызовы сломаны** | Критично |
+| Frontend — DebtorsPage | 🟡 65% | fullName split, create form broken | Высокий |
+| Frontend — DebtorDetail | 🔴 40% | **interactions/PTP вызовы сломаны** | Критично |
+| Frontend — ContractsPage | 🔴 10% | **эндпоинт не существует** | Критично |
+| Frontend — PipelinePage | 🟡 70% | enum mismatch | Высокий |
+| Frontend — TasksPage | 🟡 65% | enum mismatch | Высокий |
+| Frontend — Analytics | 🔴 20% | **все API вызовы сломаны** | Критично |
+| Frontend — Settings | 🟡 50% | change-password, static toggles, no users admin | Средний |
+| Infrastructure | 🟡 75% | CRLF, duplicate mount, no analytics-ro init | Средний |
+| Tests (Backend) | 🔴 20% | 5 сервисов без тестов, coverage <20% | Высокий |
+| Tests (Frontend) | 🔴 15% | 7 страниц без тестов, coverage <15% | Средний |
+
+---
+
+## 🚀 ПОРЯДОК ВЫПОЛНЕНИЯ (рекомендуемая последовательность)
+
+1. **Сначала: Этап 1** (критические баги API) — без этого фронтенд почти полностью нерабочий
+2. **Затем: Этап 2** (недостающий бэкенд функционал) — подготавливает для полноценного UI
+3. **Затем: Этап 3** (недостающий фронтенд функционал) — реализует оставшиеся страницы
+4. **Параллельно: Этап 4** (инфраструктура) — можно делать параллельно с 2-3
+5. **После стабилизации: Этап 5** (тестирование)
+6. **В конце: Этап 6** (качество кода и деплой)
+
+---
+
+*Документ обновляется агентом по мере выполнения задач.*
+*Последнее обновление: 09.07.2026*
