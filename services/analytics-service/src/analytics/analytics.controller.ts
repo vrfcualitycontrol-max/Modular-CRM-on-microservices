@@ -13,13 +13,13 @@ import { Roles } from '../auth/decorators/roles.decorator';
 export class AnalyticsController {
   constructor(private readonly analyticsService: AnalyticsService) {}
 
-  @Get('dashboard')
+  @Get(['dashboard', 'kpi/dashboard'])
   @ApiOperation({ summary: 'Сводные KPI дашборда' })
   async getDashboard() {
     return this.analyticsService.getDashboard();
   }
 
-  @Get('collection-rate')
+  @Get(['collection-rate', 'collection-chart'])
   @ApiOperation({ summary: 'Динамика сборов (Collection Rate)' })
   @ApiQuery({ name: 'period', required: false, enum: ['daily', 'monthly'] })
   async getCollectionRate(@Query('period') period?: string) {
@@ -39,10 +39,16 @@ export class AnalyticsController {
     return this.analyticsService.getCollectorActivity();
   }
 
-  @Get('pipeline-conversion')
+  @Get(['pipeline-conversion', 'stage-distribution'])
   @ApiOperation({ summary: 'Конверсия/распределение по этапам воронки' })
   async getPipelineConversion() {
     return this.analyticsService.getPipelineConversion();
+  }
+
+  @Get('interaction-stats')
+  @ApiOperation({ summary: 'Статистика взаимодействий по типам' })
+  async getInteractionStats(@Query() filters?: any) {
+    return this.analyticsService.getInteractionStats(filters);
   }
 
   @Get('overdue-aging')
@@ -51,10 +57,24 @@ export class AnalyticsController {
     return this.analyticsService.getOverdueAging();
   }
 
-  @Post('export')
-  @ApiOperation({ summary: 'Экспорт аналитического отчета в Excel (XLSX)' })
+  @Get('export/debtors')
+  @ApiOperation({ summary: 'Экспорт списка должников в Excel' })
   @Roles('ADMIN', 'MANAGER')
-  async exportReport(@Res() res: Response) {
+  async exportDebtors(@Res() res: Response) {
+    return this.analyticsService.exportDebtorsToExcel(res);
+  }
+
+  @Post('export')
+  @ApiOperation({ summary: 'Экспорт аналитического отчета в Excel (XLSX) - POST' })
+  @Roles('ADMIN', 'MANAGER')
+  async exportReportPost(@Res() res: Response) {
+    return this.analyticsService.exportToExcel(res);
+  }
+
+  @Get('export/report')
+  @ApiOperation({ summary: 'Экспорт аналитического отчета в Excel (XLSX) - GET' })
+  @Roles('ADMIN', 'MANAGER')
+  async exportReportGet(@Res() res: Response) {
     return this.analyticsService.exportToExcel(res);
   }
 }

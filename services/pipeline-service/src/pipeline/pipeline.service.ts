@@ -64,11 +64,19 @@ export class PipelineService {
     const oldStageName = oldPipeline?.stage?.name || null;
 
     // 3. Перемещаем/создаем
+    let debtorId = oldPipeline?.debtorId;
+    if (!debtorId) {
+      const dbContracts = await this.prisma.$queryRaw<any[]>`
+        SELECT debtor_id as "debtorId" FROM debtors.contracts WHERE id = ${contractId}
+      `;
+      debtorId = dbContracts[0]?.debtorId || '';
+    }
+
     const moved = await this.prisma.contractPipeline.upsert({
       where: { contractId },
       create: {
         contractId,
-        debtorId: oldPipeline?.debtorId || '',
+        debtorId,
         stageId: targetStageId,
         movedById: userId,
       },
@@ -97,6 +105,35 @@ export class PipelineService {
     return moved;
   }
 
+  async updateStage(id: string, updateStageDto: any) {
+    const stage = await this.prisma.pipelineStage.findUnique({
+      where: { id },
+    });
+    if (!stage) {
+      throw new NotFoundException('Стадия воронки не найдена');
+    }
+    return this.prisma.pipelineStage.update({
+      where: { id },
+      data: updateStageDto,
+    });
+  }
+
+  async getPipelineStats() {
+    const stats = await this.prisma.$queryRaw<any[]>`
+      SELECT 
+        s.id as "stageId",
+        s.name as "stageName",
+        COUNT(p.contract_id)::int as "contractsCount",
+        COALESCE(SUM(c.remaining_amount), 0)::float as "totalDebt"
+      FROM pipeline.pipeline_stages s
+      LEFT JOIN pipeline.contract_pipelines p ON p.stage_id = s.id
+      LEFT JOIN debtors.contracts c ON c.id = p.contract_id
+      GROUP BY s.id, s.name, s.order
+      ORDER BY s.order ASC
+    `;
+    return stats;
+  }
+
   // ─── NATS SUBSCRIPTIONS ──────────────────────────────────────────────────────
   async handleContractCreated(data: {
     contractId: string;
@@ -107,9 +144,9 @@ export class PipelineService {
       `Received contract.created event for contract ${data.contractNumber} (${data.contractId})`,
     );
     try {
-      // Ищем стадию "New" (по имени или по order = 0)
+      // Ищем стадию "New" или "Новый" (по имени или по order = 0)
       let defaultStage = await this.prisma.pipelineStage.findFirst({
-        where: { name: 'New' },
+        where: { name: { in: ['New', 'Новый'] } },
       });
 
       if (!defaultStage) {

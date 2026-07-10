@@ -31,14 +31,14 @@ export const debtorsApi = {
 
   // Interactions
   getInteractions: (debtorId: string) =>
-    api.get<Interaction[]>(`/debtors/${debtorId}/interactions`).then((r) => r.data),
+    api.get<Interaction[]>(`/interactions/debtor/${debtorId}`).then((r) => r.data),
 
   createInteraction: (debtorId: string, dto: Partial<Interaction>) =>
-    api.post<Interaction>(`/debtors/${debtorId}/interactions`, dto).then((r) => r.data),
+    api.post<Interaction>('/interactions', { ...dto, debtorId }).then((r) => r.data),
 
   // PTP
   getPTPs: (debtorId: string) =>
-    api.get<PTP[]>(`/debtors/${debtorId}/ptps`).then((r) => r.data),
+    api.get<PTP[]>(`/ptp/debtor/${debtorId}`).then((r) => r.data),
 
   createPTP: (dto: CreatePTPDto) =>
     api.post<PTP>('/ptp', dto).then((r) => r.data),

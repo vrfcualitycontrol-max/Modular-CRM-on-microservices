@@ -12,6 +12,11 @@ export class CreateStageDto {
   @IsOptional()
   description?: string;
 
+  @ApiProperty({ example: '#3b82f6', required: false })
+  @IsString()
+  @IsOptional()
+  color?: string;
+
   @ApiProperty({ example: 0 })
   @IsInt()
   @Min(0)

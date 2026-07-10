@@ -1,8 +1,9 @@
-import { Controller, Get, Post, Patch, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, UseGuards, Param } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { EventPattern, Payload } from '@nestjs/microservices';
 import { PipelineService } from './pipeline.service';
 import { CreateStageDto } from './dto/create-stage.dto';
+import { UpdateStageDto } from './dto/update-stage.dto';
 import { MoveContractDto } from './dto/move-contract.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -30,6 +31,23 @@ export class PipelineController {
   @ApiOperation({ summary: 'Добавление новой стадии (только для Admin)' })
   async createStage(@Body() createStageDto: CreateStageDto) {
     return this.pipelineService.createStage(createStageDto);
+  }
+
+  @Patch('stages/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Редактирование стадии воронки (только для Admin)' })
+  async updateStage(@Param('id') id: string, @Body() updateStageDto: UpdateStageDto) {
+    return this.pipelineService.updateStage(id, updateStageDto);
+  }
+
+  @Get('stats')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Статистика по стадиям воронки (количество и сумма долга)' })
+  async getPipelineStats() {
+    return this.pipelineService.getPipelineStats();
   }
 
   @Get('contracts')

@@ -14,6 +14,7 @@ import type { ContractStatus } from '@/types';
 
 const STATUS_OPTIONS: { value: ContractStatus | 'all'; label: string }[] = [
   { value: 'all', label: 'Все статусы' },
+  { value: 'new', label: 'Новые' },
   { value: 'active', label: 'Активные' },
   { value: 'partial', label: 'Частичная оплата' },
   { value: 'paid', label: 'Оплачены' },
@@ -22,6 +23,7 @@ const STATUS_OPTIONS: { value: ContractStatus | 'all'; label: string }[] = [
 ];
 
 const STATUS_BADGE: Record<ContractStatus, { label: string; variant: 'success' | 'warning' | 'danger' | 'info' | 'secondary' }> = {
+  new: { label: 'Новый', variant: 'info' },
   active: { label: 'Активен', variant: 'info' },
   partial: { label: 'Частично', variant: 'warning' },
   paid: { label: 'Оплачен', variant: 'success' },

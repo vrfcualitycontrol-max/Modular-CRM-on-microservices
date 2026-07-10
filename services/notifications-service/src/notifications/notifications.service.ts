@@ -12,10 +12,14 @@ export class NotificationsService {
 
   // ─── NOTIFICATIONS CRUD ──────────────────────────────────────────────────────
   async findAll(userId: string) {
-    return this.prisma.notification.findMany({
+    const notifications = await this.prisma.notification.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
     });
+    return notifications.map(n => ({
+      ...n,
+      body: n.message,
+    }));
   }
 
   async markAsRead(id: string, userId: string) {
@@ -104,9 +108,15 @@ export class NotificationsService {
     });
 
     // 3. Отправляем WebSocket пуш в реальном времени
-    this.gateway.sendToUser(userId, 'notification.new', notification);
+    this.gateway.sendToUser(userId, 'notification.new', {
+      ...notification,
+      body: notification.message,
+    });
 
-    return notification;
+    return {
+      ...notification,
+      body: notification.message,
+    };
   }
 
   // ─── NATS EVENTS HANDLERS ────────────────────────────────────────────────────

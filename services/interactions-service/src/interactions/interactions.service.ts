@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Inject } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateInteractionDto } from './dto/create-interaction.dto';
 import { CreateScriptDto } from './dto/create-script.dto';
@@ -6,16 +7,53 @@ import { UpdateScriptDto } from './dto/update-script.dto';
 
 @Injectable()
 export class InteractionsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Inject('NATS_SERVICE') private readonly natsClient: ClientProxy,
+  ) {}
 
   // ─── INTERACTIONS ───────────────────────────────────────────────────────────
-  async createInteraction(createInteractionDto: CreateInteractionDto, userId: string) {
-    return this.prisma.interaction.create({
+  async createInteraction(dto: any, userId: string) {
+    let type = 'SYSTEM';
+    let direction = 'OUTBOUND';
+    
+    const feType = dto.type || '';
+    if (feType.startsWith('call_')) {
+      type = 'CALL';
+      direction = feType.endsWith('inbound') ? 'INBOUND' : 'OUTBOUND';
+    } else if (feType === 'meeting') {
+      type = 'MEET';
+    } else if (feType) {
+      type = feType.toUpperCase();
+    }
+
+    const status = (dto.result || dto.status || 'SYSTEM').toUpperCase();
+    const comment = dto.notes || dto.comment || '';
+
+    const result = await this.prisma.interaction.create({
       data: {
-        ...createInteractionDto,
+        debtorId: dto.debtorId,
         userId,
+        type,
+        direction,
+        status,
+        comment,
       },
     });
+
+    // Publish event
+    this.natsClient.emit('interaction.created', {
+      id: result.id,
+      debtorId: result.debtorId,
+      userId: result.userId,
+      type: result.type,
+      direction: result.direction,
+      status: result.status,
+      comment: result.comment,
+      createdAt: result.createdAt.toISOString(),
+    });
+
+    return result;
   }
 
   async findAllInteractions() {
@@ -25,9 +63,47 @@ export class InteractionsService {
   }
 
   async findInteractionsByDebtor(debtorId: string) {
-    return this.prisma.interaction.findMany({
+    const interactions = await this.prisma.interaction.findMany({
       where: { debtorId },
       orderBy: { createdAt: 'desc' },
+    });
+
+    const userIds = [...new Set(interactions.map(i => i.userId).filter(id => id && id !== 'system'))];
+    
+    let users: any[] = [];
+    if (userIds.length > 0) {
+      users = await this.prisma.$queryRawUnsafe<any[]>(
+        `SELECT id, first_name as "firstName", last_name as "lastName" FROM auth.users WHERE id IN (${userIds.map(id => `'${id}'`).join(',')})`
+      );
+    }
+    const userMap = new Map(users.map(u => [u.id, u]));
+
+    return interactions.map(i => {
+      const user = userMap.get(i.userId);
+      const fullName = user ? `${user.lastName || ''} ${user.firstName || ''}`.trim() : (i.userId === 'system' ? 'Система' : 'Неизвестный');
+      
+      let type = i.type.toLowerCase();
+      if (type === 'call') {
+        type = i.direction === 'INBOUND' ? 'call_inbound' : 'call_outbound';
+      } else if (type === 'meet') {
+        type = 'meeting';
+      }
+
+      const result = i.status.toLowerCase();
+
+      return {
+        id: i.id,
+        debtorId: i.debtorId,
+        type,
+        result,
+        notes: i.comment || '',
+        agentId: i.userId,
+        agent: {
+          id: i.userId,
+          fullName,
+        },
+        createdAt: i.createdAt,
+      };
     });
   }
 
@@ -107,8 +183,8 @@ export class InteractionsService {
           debtorId: data.debtorId,
           userId: data.movedById || 'system',
           type: 'SYSTEM',
-          direction: 'SYSTEM',
-          status: 'SYSTEM',
+          direction: 'OUTBOUND',
+          status: 'OTHER',
           comment,
           createdAt: new Date(data.movedAt),
         },

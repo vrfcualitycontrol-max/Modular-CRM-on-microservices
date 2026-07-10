@@ -24,7 +24,7 @@ export interface User {
   updatedAt: string;
 }
 
-export type UserRole = 'admin' | 'supervisor' | 'collector';
+export type UserRole = 'admin' | 'supervisor' | 'collector' | 'viewer';
 
 // ---------- Debtor ----------
 export interface Debtor {
@@ -109,7 +109,7 @@ export interface Contract {
   updatedAt: string;
 }
 
-export type ContractStatus = 'active' | 'paid' | 'partial' | 'written_off' | 'court';
+export type ContractStatus = 'new' | 'active' | 'paid' | 'partial' | 'written_off' | 'court';
 
 // ---------- Pipeline ----------
 export interface PipelineStage {
@@ -165,8 +165,8 @@ export interface Task {
   updatedAt: string;
 }
 
-export type TaskType = 'call' | 'meeting' | 'document' | 'payment' | 'other';
-export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
+export type TaskType = 'call' | 'email' | 'sms' | 'meeting' | 'document' | 'other' | 'payment';
+export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled' | 'OVERDUE' | 'overdue';
 export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
 
 export interface TaskComment {

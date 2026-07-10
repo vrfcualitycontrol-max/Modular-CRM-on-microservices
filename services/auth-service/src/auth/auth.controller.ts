@@ -127,8 +127,10 @@ export class AuthController {
   @ApiOperation({ summary: 'Получение профиля текущего пользователя' })
   @ApiResponse({ status: 200, description: 'Данные профиля' })
   @ApiResponse({ status: 401, description: 'Неавторизован' })
-  async me(@GetUser() user: any) {
-    return user;
+  async me(@GetUser('id') userId: string) {
+    const user = await this.authService.findUserById(userId);
+    const { passwordHash, ...result } = user;
+    return result;
   }
 
   @Patch('profile')
@@ -139,5 +141,16 @@ export class AuthController {
   @ApiResponse({ status: 401, description: 'Неавторизован' })
   async updateProfile(@GetUser('id') userId: string, @Body() updateProfileDto: UpdateProfileDto) {
     return this.authService.updateProfile(userId, updateProfileDto);
+  }
+
+  @Post('change-password')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Смена пароля текущего пользователя' })
+  @ApiResponse({ status: 200, description: 'Пароль успешно изменен' })
+  @ApiResponse({ status: 400, description: 'Неверный текущий пароль' })
+  @ApiResponse({ status: 401, description: 'Неавторизован' })
+  async changePassword(@GetUser('id') userId: string, @Body() body: any) {
+    return this.authService.changePassword(userId, body);
   }
 }

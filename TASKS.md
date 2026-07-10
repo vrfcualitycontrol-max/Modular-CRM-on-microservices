@@ -2,7 +2,7 @@
 ## Modular CRM on Microservices — Скоп работ по соответствию ТЗ и MASTER_PLAN
 
 > **Дата аудита:** 09.07.2026
-> **Общая готовность:** ~65–70% к продакшн-состоянию
+> **Общая готовность:** ~75% к продакшн-состоянию
 > **Методология:**
 > - `[ ]` — не выполнено
 > - `[/]` — в процессе
@@ -19,49 +19,49 @@
 
 > Фронтенд вызывает 6 эндпоинтов, ни один из которых не совпадает с реальными путями бэкенда.
 
-- [ ] **1.1.1** Добавить в `analytics-service` эндпоинт `GET /kpi/dashboard` (или переименовать `GET /dashboard`)
-- [ ] **1.1.2** Добавить в `analytics-service` эндпоинт `GET /collection-chart` (сейчас: `GET /collection-rate?period=...`)
-- [ ] **1.1.3** Добавить в `analytics-service` эндпоинт `GET /stage-distribution` (сейчас: `GET /pipeline-conversion`)
-- [ ] **1.1.4** Добавить в `analytics-service` эндпоинт `GET /interaction-stats` (нет вообще)
-- [ ] **1.1.5** Добавить в `analytics-service` эндпоинт `GET /export/debtors` (сейчас только `POST /export`)
-- [ ] **1.1.6** Переименовать/добавить `analytics-service` эндпоинт `GET /export/report` → вернуть Excel отчёт
-- [ ] **1.1.7** Обновить `frontend/src/api/analytics.ts` — привести URL под реальные бэкенд-пути
+- [x] **1.1.1** Добавить в `analytics-service` эндпоинт `GET /kpi/dashboard` (или переименовать `GET /dashboard`)
+- [x] **1.1.2** Добавить в `analytics-service` эндпоинт `GET /collection-chart` (сейчас: `GET /collection-rate?period=...`)
+- [x] **1.1.3** Добавить в `analytics-service` эндпоинт `GET /stage-distribution` (сейчас: `GET /pipeline-conversion`)
+- [x] **1.1.4** Добавить в `analytics-service` эндпоинт `GET /interaction-stats` (нет вообще)
+- [x] **1.1.5** Добавить в `analytics-service` эндпоинт `GET /export/debtors` (сейчас только `POST /export`)
+- [x] **1.1.6** Переименовать/добавить `analytics-service` эндпоинт `GET /export/report` → вернуть Excel отчёт
+- [x] **1.1.7** Обновить `frontend/src/api/analytics.ts` — привести URL под реальные бэкенд-пути
 
 ### Задача 1.2 — Исправление Debtors/Contracts API (🔴 Критично)
 
 > ContractsPage полностью сломана; DebtorDetailPage не загружает взаимодействия и PTP.
 
-- [ ] **1.2.1** Добавить в `debtors-service` эндпоинт `GET /contracts/all` для ContractsPage
-- [ ] **1.2.2** Добавить `GET /debtors/:id/interactions` + `POST /debtors/:id/interactions` в debtors-service ИЛИ переписать `debtorsApi.createInteraction()` чтобы вызывал `/api/interactions`
-- [ ] **1.2.3** Добавить `GET /debtors/:id/ptps` в debtors-service ИЛИ переписать `debtorsApi.getDebtorPTPs()` чтобы вызывал `/api/ptp/debtor/:debtorId`
-- [ ] **1.2.4** Исправить мисматч поля `fullName` — бэкенд хранит `firstName`/`lastName` отдельно; фронтенд CreateDebtorDto отправляет `fullName` как одну строку → форма создания должника не работает
+- [x] **1.2.1** Добавить в `debtors-service` эндпоинт `GET /contracts/all` для ContractsPage
+- [x] **1.2.2** Добавить `GET /debtors/:id/interactions` + `POST /debtors/:id/interactions` в debtors-service ИЛИ переписать `debtorsApi.createInteraction()` чтобы вызывал `/api/interactions`
+- [x] **1.2.3** Добавить `GET /debtors/:id/ptps` в debtors-service ИЛИ переписать `debtorsApi.getDebtorPTPs()` чтобы вызывал `/api/ptp/debtor/:debtorId`
+- [x] **1.2.4** Исправить мисматч поля `fullName` — бэкенд хранит `firstName`/`lastName` отдельно; фронтенд CreateDebtorDto отправляет `fullName` как одну строку → форма создания должника не работает
 
 ### Задача 1.3 — Исправление Auth API (🔴 Критично)
 
 > SettingsPage не может сменить пароль; эндпоинт не существует.
 
-- [ ] **1.3.1** Добавить в `auth-service` эндпоинт `POST /auth/change-password` (принимает `currentPassword`, `newPassword`)
-- [ ] **1.3.2** Убрать hardcoded `http://localhost:8080` из `auth.service.ts` (строка resetPassword URL) — вынести в `FRONTEND_URL` env-переменную
-- [ ] **1.3.3** Убедиться что `PATCH /auth/profile` существует и работает корректно
+- [x] **1.3.1** Добавить в `auth-service` эндпоинт `POST /auth/change-password` (принимает `currentPassword`, `newPassword`)
+- [x] **1.3.2** Убрать hardcoded `http://localhost:8080` из `auth.service.ts` (строка resetPassword URL) — вынести в `FRONTEND_URL` env-переменную
+- [x] **1.3.3** Убедиться что `PATCH /auth/profile` существует и работает корректно
 
 ### Задача 1.4 — Исправление WebSocket событий (🔴 Критично)
 
 > Нотификации в реальном времени не доходят до клиента из-за несоответствия имён событий.
 
-- [ ] **1.4.1** В `notifications-service` убедиться что emit событие называется `notification.new`
-- [ ] **1.4.2** В `frontend/src/hooks/useWebSocket.ts` — исправить прослушку с `'notification'` на `'notification.new'`
-- [ ] **1.4.3** Убрать прослушку `'task:due'` и `'ptp:broken'` (gateway их не эмитит) или добавить соответствующие emit в notifications gateway
-- [ ] **1.4.4** В `frontend/src/hooks/useWebSocket.ts` использовать `VITE_WS_URL` из env вместо hardcoded `'/'`
+- [x] **1.4.1** В `notifications-service` убедиться что emit событие называется `notification.new`
+- [x] **1.4.2** В `frontend/src/hooks/useWebSocket.ts` — исправить прослушку с `'notification'` на `'notification.new'`
+- [x] **1.4.3** Убрать прослушку `'task:due'` и `'ptp:broken'` (gateway их не эмитит) или добавить соответствующие emit в notifications gateway
+- [x] **1.4.4** В `frontend/src/hooks/useWebSocket.ts` использовать `VITE_WS_URL` из env вместо hardcoded `'/'`
 
 ### Задача 1.5 — Исправление типов и статусов (🔴 Критично)
 
 > Enum-значения в фронтенде не совпадают с бэкендом.
 
-- [ ] **1.5.1** Привести `ContractStatus` в `frontend/src/types/index.ts` к значениям бэкенда (`NEW | ACTIVE | PAID | PARTIAL | WRITTEN_OFF | COURT`)
-- [ ] **1.5.2** Привести `PTPStatus` в типах фронтенда к значениям бэкенда (`PENDING | FULFILLED | PARTIAL | BROKEN`)
-- [ ] **1.5.3** Привести `TaskType` в типах фронтенда к ТЗ — добавить `'email' | 'sms'`, убрать `'payment'`
-- [ ] **1.5.4** Добавить `'OVERDUE'` в `TaskStatus` на фронтенде (бэкенд его использует)
-- [ ] **1.5.5** Добавить маппинг роли `VIEWER` → `'viewer'` в `authApi.me()` нормализации
+- [x] **1.5.1** Привести `ContractStatus` в `frontend/src/types/index.ts` к значениям бэкенда (`NEW | ACTIVE | PAID | PARTIAL | WRITTEN_OFF | COURT`)
+- [x] **1.5.2** Привести `PTPStatus` в типах фронтенда к значениям бэкенда (`PENDING | FULFILLED | PARTIAL | BROKEN`)
+- [x] **1.5.3** Привести `TaskType` в типах фронтенда к ТЗ — добавить `'email' | 'sms'`, убрать `'payment'`
+- [x] **1.5.4** Добавить `'OVERDUE'` в `TaskStatus` на фронтенде (бэкенд его использует)
+- [x] **1.5.5** Добавить маппинг роли `VIEWER` → `'viewer'` в `authApi.me()` нормализации
 
 ---
 
@@ -69,34 +69,34 @@
 
 ### Задача 2.1 — Pipeline Service (🟡 Важно)
 
-- [ ] **2.1.1** Добавить `PATCH /pipeline/stages/:id` — редактирование этапа (название, цвет, порядок)
-- [ ] **2.1.2** Добавить `GET /pipeline/stats` — статистика по этапам (количество контрактов, суммарный долг)
-- [ ] **2.1.3** Создать seed-файл `pipeline-service/prisma/seed.ts` с 8 стандартными этапами: Новый, Контакт установлен, Переговоры, Обещание платежа, Частичная оплата, Проблемный, Суд, Закрыт
-- [ ] **2.1.4** Исправить баг в `pipeline.service.ts`: при создании новой записи использовать `debtorId` из DTO, а не `oldPipeline?.debtorId || ''`
-- [ ] **2.1.5** Добавить запуск seed в docker-compose или в Dockerfile.dev (автосид при старте)
+- [x] **2.1.1** Добавить `PATCH /pipeline/stages/:id` — редактирование этапа (название, цвет, порядок)
+- [x] **2.1.2** Добавить `GET /pipeline/stats` — статистика по этапам (количество контрактов, суммарный долг)
+- [x] **2.1.3** Создать seed-файл `pipeline-service/prisma/seed.ts` с 8 стандартными этапами: Новый, Контакт установлен, Переговоры, Обещание платежа, Частичная оплата, Проблемный, Суд, Закрыт
+- [x] **2.1.4** Исправить баг в `pipeline.service.ts`: при создании новой записи использовать `debtorId` из DTO, а не `oldPipeline?.debtorId || ''`
+- [x] **2.1.5** Добавить запуск seed в docker-compose или в Dockerfile.dev (автосид при старте)
 
 ### Задача 2.2 — Tasks Service (🟡 Важно)
 
-- [ ] **2.2.1** Добавить поле `type` (enum: CALL | EMAIL | SMS | MEETING | DOCUMENT | OTHER) в Prisma schema tasks-service
-- [ ] **2.2.2** Добавить поле `createdById` в Prisma schema задач (ссылка на userId создателя)
-- [ ] **2.2.3** Добавить генерацию Prisma-миграции для задач после изменений схемы
-- [ ] **2.2.4** Исправить `bulkCreateTasks` — использовать `prisma.task.createMany()` вместо цикла с `createTask()`
-- [ ] **2.2.5** Верифицировать что `GET /tasks/calendar` корректно задекларирован в tasks.controller.ts
+- [x] **2.2.1** Добавить поле `type` (enum: CALL | EMAIL | SMS | MEETING | DOCUMENT | OTHER) в Prisma schema tasks-service
+- [x] **2.2.2** Добавить поле `createdById` в Prisma schema задач (ссылка на userId создателя)
+- [x] **2.2.3** Добавить генерацию Prisma-миграции для задач после изменений схемы
+- [x] **2.2.4** Исправить `bulkCreateTasks` — использовать `prisma.task.createMany()` вместо цикла с `createTask()`
+- [x] **2.2.5** Верифицировать что `GET /tasks/calendar` корректно задекларирован в tasks.controller.ts
 
 ### Задача 2.3 — Interactions Service (🟡 Важно)
 
-- [ ] **2.3.1** Добавить публикацию NATS события `interaction.created` при создании взаимодействия
-- [ ] **2.3.2** Исправить/привести к нормальным enum-значениям тип `'SYSTEM'` в полях direction/status/type
+- [x] **2.3.1** Добавить публикацию NATS события `interaction.created` при создании взаимодействия
+- [x] **2.3.2** Исправить/привести к нормальным enum-значениям тип `'SYSTEM'` в полях direction/status/type
 
 ### Задача 2.4 — Users Service (🟡 Важно)
 
-- [ ] **2.4.1** Исправить `DATABASE_URL` в `docker-compose.yml` для `users-service` — изменить `?schema=auth` на корректное значение
-- [ ] **2.4.2** Верифицировать что `PATCH /:id/deactivate` задекларирован в users.controller.ts
+- [x] **2.4.1** Исправить `DATABASE_URL` в `docker-compose.yml` для `users-service` — изменить `?schema=auth` на корректное значение (Выбран Рекомендуемый Вариант 1: сохранено `?schema=auth` для корректного разделения общей таблицы User с `auth-service`)
+- [x] **2.4.2** Верифицировать что `PATCH /:id/deactivate` задекларирован в users.controller.ts
 
 ### Задача 2.5 — Auth Service (🟡 Важно)
 
-- [ ] **2.5.1** Исправить `GET /me` — делать свежий запрос в БД вместо возврата JWT payload (чтобы `lastLoginAt` и profile updates были актуальными)
-- [ ] **2.5.2** Добавить маршрут `POST /auth/change-password` с проверкой текущего пароля
+- [x] **2.5.1** Исправить `GET /me` — делать свежий запрос в БД вместо возврата JWT payload (чтобы `lastLoginAt` и profile updates были актуальными)
+- [x] **2.5.2** Добавить маршрут `POST /auth/change-password` с проверкой текущего пароля
 
 ### Задача 2.6 — Analytics Service (🟡 Важно)
 

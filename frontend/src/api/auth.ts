@@ -10,13 +10,15 @@ export const authApi = {
     api.get<any>('/auth/me').then((r) => {
       const user = r.data;
       const rawRole = (user.role as string || '').toUpperCase();
-      let mappedRole: 'admin' | 'supervisor' | 'collector' = 'collector';
+      let mappedRole: 'admin' | 'supervisor' | 'collector' | 'viewer' = 'collector';
       if (rawRole === 'ADMIN') {
         mappedRole = 'admin';
       } else if (rawRole === 'MANAGER') {
         mappedRole = 'supervisor';
       } else if (rawRole === 'COLLECTOR') {
         mappedRole = 'collector';
+      } else if (rawRole === 'VIEWER') {
+        mappedRole = 'viewer';
       }
       return {
         ...user,

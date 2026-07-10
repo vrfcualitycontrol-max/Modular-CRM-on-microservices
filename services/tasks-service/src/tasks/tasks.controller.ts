@@ -55,8 +55,8 @@ export class TasksController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Создать новую задачу' })
-  async createTask(@Body() createTaskDto: CreateTaskDto) {
-    return this.tasksService.createTask(createTaskDto);
+  async createTask(@Body() createTaskDto: CreateTaskDto, @GetUser('id') userId: string) {
+    return this.tasksService.createTask(createTaskDto, userId);
   }
 
   @Post('bulk-create')
@@ -64,8 +64,8 @@ export class TasksController {
   @Roles('ADMIN', 'MANAGER')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Массовое создание задач' })
-  async bulkCreateTasks(@Body() dto: { tasks: CreateTaskDto[] }) {
-    return this.tasksService.bulkCreateTasks(dto);
+  async bulkCreateTasks(@Body() dto: { tasks: CreateTaskDto[] }, @GetUser('id') userId: string) {
+    return this.tasksService.bulkCreateTasks(dto, userId);
   }
 
   @Get(':id')

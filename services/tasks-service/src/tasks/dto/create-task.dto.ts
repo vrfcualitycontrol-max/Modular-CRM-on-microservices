@@ -12,6 +12,16 @@ export class CreateTaskDto {
   @IsOptional()
   description?: string;
 
+  @ApiProperty({ example: 'CALL', required: false })
+  @IsString()
+  @IsOptional()
+  type?: string;
+
+  @ApiProperty({ example: 'creator-uuid-here', required: false })
+  @IsString()
+  @IsOptional()
+  createdById?: string;
+
   @ApiProperty({ example: 'MEDIUM', required: false })
   @IsString()
   @IsOptional()

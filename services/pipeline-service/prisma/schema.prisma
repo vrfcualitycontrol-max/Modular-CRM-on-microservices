@@ -12,6 +12,7 @@ model PipelineStage {
   id          String             @id @default(uuid())
   name        String             @unique @map("name")
   description String?            @map("description")
+  color       String             @default("#475569") @map("color")
   order       Int                @map("order")
   isSystem    Boolean            @default(false) @map("is_system")
   createdAt   DateTime           @default(now()) @map("created_at")

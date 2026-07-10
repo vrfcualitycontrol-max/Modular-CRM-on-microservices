@@ -116,6 +116,7 @@ services:
         condition: service_healthy
     volumes:
       - ./services/auth-service/src:/app/src
+      - ./services/auth-service/prisma:/app/prisma
       - ./shared:/shared:ro
       - ./.eslintrc.cjs:/app/.eslintrc.cjs:ro
       - ./.prettierrc:/app/.prettierrc:ro
@@ -144,6 +145,7 @@ services:
         condition: service_healthy
     volumes:
       - ./services/users-service/src:/app/src
+      - ./services/users-service/prisma:/app/prisma
       - ./shared:/shared:ro
       - ./.eslintrc.cjs:/app/.eslintrc.cjs:ro
       - ./.prettierrc:/app/.prettierrc:ro
@@ -174,6 +176,7 @@ services:
         condition: service_healthy
     volumes:
       - ./services/debtors-service/src:/app/src
+      - ./services/debtors-service/prisma:/app/prisma
       - ./shared:/shared:ro
       - ./.eslintrc.cjs:/app/.eslintrc.cjs:ro
       - ./.prettierrc:/app/.prettierrc:ro
@@ -201,6 +204,7 @@ services:
         condition: service_healthy
     volumes:
       - ./services/pipeline-service/src:/app/src
+      - ./services/pipeline-service/prisma:/app/prisma
       - ./shared:/shared:ro
       - ./.eslintrc.cjs:/app/.eslintrc.cjs:ro
       - ./.prettierrc:/app/.prettierrc:ro
@@ -231,6 +235,7 @@ services:
         condition: service_healthy
     volumes:
       - ./services/tasks-service/src:/app/src
+      - ./services/tasks-service/prisma:/app/prisma
       - ./shared:/shared:ro
       - ./.eslintrc.cjs:/app/.eslintrc.cjs:ro
       - ./.prettierrc:/app/.prettierrc:ro
@@ -258,6 +263,7 @@ services:
         condition: service_healthy
     volumes:
       - ./services/interactions-service/src:/app/src
+      - ./services/interactions-service/prisma:/app/prisma
       - ./shared:/shared:ro
       - ./.eslintrc.cjs:/app/.eslintrc.cjs:ro
       - ./.prettierrc:/app/.prettierrc:ro
@@ -288,6 +294,7 @@ services:
         condition: service_healthy
     volumes:
       - ./services/ptp-service/src:/app/src
+      - ./services/ptp-service/prisma:/app/prisma
       - ./shared:/shared:ro
       - ./.eslintrc.cjs:/app/.eslintrc.cjs:ro
       - ./.prettierrc:/app/.prettierrc:ro
@@ -316,6 +323,7 @@ services:
         condition: service_healthy
     volumes:
       - ./services/analytics-service/src:/app/src
+      - ./services/analytics-service/prisma:/app/prisma
       - ./shared:/shared:ro
       - ./.eslintrc.cjs:/app/.eslintrc.cjs:ro
       - ./.prettierrc:/app/.prettierrc:ro
@@ -350,6 +358,7 @@ services:
         condition: service_healthy
     volumes:
       - ./services/notifications-service/src:/app/src
+      - ./services/notifications-service/prisma:/app/prisma
       - ./shared:/shared:ro
       - ./.eslintrc.cjs:/app/.eslintrc.cjs:ro
       - ./.prettierrc:/app/.prettierrc:ro

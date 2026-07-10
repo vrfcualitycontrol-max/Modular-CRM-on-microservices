@@ -160,7 +160,8 @@ export class AuthService {
       { expiresIn: '1h' },
     );
 
-    const resetLink = `http://localhost:8080/reset-password?token=${resetToken}`;
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:8080';
+    const resetLink = `${frontendUrl}/reset-password?token=${resetToken}`;
 
     const mailOptions = {
       from: this.configService.get<string>('SMTP_FROM') || 'noreply@crm.local',
@@ -220,5 +221,33 @@ export class AuthService {
 
     const { passwordHash, ...result } = user;
     return result;
+  }
+
+  async changePassword(userId: string, dto: any) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('Пользователь не найден');
+    }
+
+    const isValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+    if (!isValid) {
+      throw new BadRequestException('Неверный текущий пароль');
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, 10);
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash },
+    });
+
+    return { success: true, message: 'Пароль успешно изменен' };
+  }
+
+  async findUserById(id: string) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) {
+      throw new UnauthorizedException('Пользователь не найден');
+    }
+    return user;
   }
 }

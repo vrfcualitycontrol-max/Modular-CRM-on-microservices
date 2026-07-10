@@ -102,11 +102,24 @@ export class DebtorsController {
   }
 
   // ─── HTTP CONTRACTS ─────────────────────────────────────────────────────────
+  @Get('debtors/contracts/all')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Получение списка всех договоров с пагинацией и поиском' })
+  async findAllContracts(
+    @Query('search') search?: string,
+    @Query('status') status?: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    return this.debtorsService.findAllContracts({ search, status, page, limit });
+  }
+
   @Get('contracts')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Получение списка всех договоров' })
-  async findAllContracts() {
+  @ApiOperation({ summary: 'Получение списка всех договоров (все)' })
+  async findAllContractsLegacy() {
     return this.debtorsService.findAllContracts();
   }
 

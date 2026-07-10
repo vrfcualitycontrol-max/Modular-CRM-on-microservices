@@ -27,7 +27,8 @@ export function useWebSocket() {
       return;
     }
 
-    const socket = io('/', {
+    const wsUrl = (import.meta as any).env.VITE_WS_URL || '/';
+    const socket = io(wsUrl, {
       path: '/ws/socket.io',
       auth: { token: accessToken },
       transports: ['websocket', 'polling'],
@@ -44,29 +45,11 @@ export function useWebSocket() {
       console.log('[WS] Disconnected:', reason);
     });
 
-    socket.on('notification', (notification: Notification) => {
+    socket.on('notification.new', (notification: Notification) => {
       addNotification(notification);
       toast(notification.title, {
         description: notification.body,
         duration: 5000,
-      });
-    });
-
-    socket.on('task:due', (data: { taskId: string; description: string }) => {
-      toast.warning('Задача просрочена', {
-        description: data.description,
-        duration: 8000,
-        action: {
-          label: 'Открыть',
-          onClick: () => { window.location.href = `/tasks`; },
-        },
-      });
-    });
-
-    socket.on('ptp:broken', (data: { debtorName: string }) => {
-      toast.error('PTP нарушен', {
-        description: `${data.debtorName} не выполнил обещание оплаты`,
-        duration: 8000,
       });
     });
 

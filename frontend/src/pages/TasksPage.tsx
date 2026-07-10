@@ -36,6 +36,8 @@ const STATUS_CONFIG: Record<TaskStatus, { label: string; icon: React.ElementType
   in_progress: { label: 'В работе', icon: AlertCircle, color: 'text-[hsl(var(--primary))]' },
   completed: { label: 'Выполнена', icon: CheckCircle2, color: 'text-[hsl(var(--success))]' },
   cancelled: { label: 'Отменена', icon: XCircle, color: 'text-[hsl(var(--fg-muted))]' },
+  overdue: { label: 'Просрочена', icon: AlertCircle, color: 'text-[hsl(var(--danger))]' },
+  OVERDUE: { label: 'Просрочена', icon: AlertCircle, color: 'text-[hsl(var(--danger))]' },
 };
 
 const TYPE_LABELS: Record<TaskType, string> = {
@@ -44,10 +46,12 @@ const TYPE_LABELS: Record<TaskType, string> = {
   document: '📄 Документ',
   payment: '💳 Оплата',
   other: '📋 Прочее',
+  email: '📧 Email',
+  sms: '💬 SMS',
 };
 
 const createSchema = z.object({
-  type: z.enum(['call', 'meeting', 'document', 'payment', 'other']),
+  type: z.enum(['call', 'meeting', 'document', 'payment', 'other', 'email', 'sms']),
   description: z.string().min(3, 'Минимум 3 символа'),
   priority: z.enum(['low', 'medium', 'high', 'urgent']),
   dueDate: z.string().min(1, 'Укажите срок'),

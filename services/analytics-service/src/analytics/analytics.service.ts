@@ -9,48 +9,113 @@ export class AnalyticsService {
 
   async getDashboard() {
     try {
-      const debtorsCountResult = await this.prisma.$queryRaw<any[]>`
-        SELECT COUNT(*)::int as count FROM debtors.debtors WHERE deleted_at IS NULL
+      // 1. totalDebt
+      const totalDebtResult = await this.prisma.$queryRaw<any[]>`
+        SELECT COALESCE(SUM(total_amount), 0)::float as val FROM debtors.contracts
       `;
-      const contractsCountResult = await this.prisma.$queryRaw<any[]>`
-        SELECT COUNT(*)::int as count FROM debtors.contracts
+      const totalDebt = totalDebtResult[0]?.val || 0;
+
+      // 2. collectedThisMonth
+      const collectedThisMonthResult = await this.prisma.$queryRaw<any[]>`
+        SELECT COALESCE(SUM(amount), 0)::float as val 
+        FROM ptp.payments 
+        WHERE payment_date >= date_trunc('month', NOW())
       `;
-      const debtTotalsResult = await this.prisma.$queryRaw<any[]>`
+      const collectedThisMonth = collectedThisMonthResult[0]?.val || 0;
+
+      // 3. collectedLastMonth
+      const collectedLastMonthResult = await this.prisma.$queryRaw<any[]>`
+        SELECT COALESCE(SUM(amount), 0)::float as val 
+        FROM ptp.payments 
+        WHERE payment_date >= date_trunc('month', NOW() - interval '1 month')
+          AND payment_date < date_trunc('month', NOW())
+      `;
+      const collectedLastMonth = collectedLastMonthResult[0]?.val || 0;
+
+      // 4. totalCollected (for rate calculation)
+      const totalCollectedResult = await this.prisma.$queryRaw<any[]>`
+        SELECT COALESCE(SUM(amount), 0)::float as val FROM ptp.payments
+      `;
+      const totalCollected = totalCollectedResult[0]?.val || 0;
+      const collectionRate = totalDebt > 0 ? (totalCollected / totalDebt) * 100 : 0;
+
+      // 5. activeDebtors
+      const activeDebtorsResult = await this.prisma.$queryRaw<any[]>`
+        SELECT COUNT(*)::int as val FROM debtors.debtors WHERE deleted_at IS NULL
+      `;
+      const activeDebtors = activeDebtorsResult[0]?.val || 0;
+
+      // 6. activeContracts
+      const activeContractsResult = await this.prisma.$queryRaw<any[]>`
+        SELECT COUNT(*)::int as val FROM debtors.contracts WHERE remaining_amount > 0
+      `;
+      const activeContracts = activeContractsResult[0]?.val || 0;
+
+      // 7. ptpThisMonth
+      const ptpThisMonthResult = await this.prisma.$queryRaw<any[]>`
+        SELECT COUNT(*)::int as val 
+        FROM ptp.ptp_records 
+        WHERE promised_date >= date_trunc('month', NOW())
+      `;
+      const ptpThisMonth = ptpThisMonthResult[0]?.val || 0;
+
+      // 8. ptpKeptRate
+      const ptpStatsResult = await this.prisma.$queryRaw<any[]>`
         SELECT 
-          COALESCE(SUM(total_amount), 0)::float as total_debt,
-          COALESCE(SUM(remaining_amount), 0)::float as remaining_debt
-        FROM debtors.contracts
+          COUNT(CASE WHEN status = 'FULFILLED' THEN 1 END)::float as fulfilled,
+          COUNT(CASE WHEN status IN ('FULFILLED', 'PARTIAL', 'BROKEN') THEN 1 END)::float as closed
+        FROM ptp.ptp_records
       `;
-      const collectedAmountResult = await this.prisma.$queryRaw<any[]>`
-        SELECT COALESCE(SUM(amount), 0)::float as count FROM ptp.payments
-      `;
-      const activePtpsResult = await this.prisma.$queryRaw<any[]>`
-        SELECT COUNT(*)::int as count FROM ptp.ptp_records WHERE status = 'PENDING'
-      `;
-      const brokenPtpsResult = await this.prisma.$queryRaw<any[]>`
-        SELECT COUNT(*)::int as count FROM ptp.ptp_records WHERE status = 'BROKEN'
-      `;
+      const fulfilledPtp = ptpStatsResult[0]?.fulfilled || 0;
+      const closedPtp = ptpStatsResult[0]?.closed || 0;
+      const ptpKeptRate = closedPtp > 0 ? (fulfilledPtp / closedPtp) * 100 : 0;
 
-      const totalDebtors = debtorsCountResult[0]?.count || 0;
-      const totalContracts = contractsCountResult[0]?.count || 0;
-      const totalDebt = debtTotalsResult[0]?.total_debt || 0;
-      const remainingDebt = debtTotalsResult[0]?.remaining_debt || 0;
-      const collectedAmount = collectedAmountResult[0]?.count || 0;
-      const activePtp = activePtpsResult[0]?.count || 0;
-      const overduePtp = brokenPtpsResult[0]?.count || 0;
+      // 9. tasksToday
+      const tasksTodayResult = await this.prisma.$queryRaw<any[]>`
+        SELECT COUNT(*)::int as val 
+        FROM tasks.tasks 
+        WHERE due_date >= date_trunc('day', NOW()) 
+          AND due_date < date_trunc('day', NOW() + interval '1 day')
+      `;
+      const tasksToday = tasksTodayResult[0]?.val || 0;
 
-      // Collection Rate (collected amount divided by total debt)
-      const collectionRate = totalDebt > 0 ? (collectedAmount / totalDebt) * 100 : 0;
+      // 10. overdueTasksCount
+      const overdueTasksCountResult = await this.prisma.$queryRaw<any[]>`
+        SELECT COUNT(*)::int as val 
+        FROM tasks.tasks 
+        WHERE status = 'OVERDUE' OR (status != 'COMPLETED' AND due_date < NOW())
+      `;
+      const overdueTasksCount = overdueTasksCountResult[0]?.val || 0;
+
+      // 11. newDebtorsThisMonth
+      const newDebtorsThisMonthResult = await this.prisma.$queryRaw<any[]>`
+        SELECT COUNT(*)::int as val 
+        FROM debtors.debtors 
+        WHERE created_at >= date_trunc('month', NOW()) AND deleted_at IS NULL
+      `;
+      const newDebtorsThisMonth = newDebtorsThisMonthResult[0]?.val || 0;
+
+      // 12. interactionsToday
+      const interactionsTodayResult = await this.prisma.$queryRaw<any[]>`
+        SELECT COUNT(*)::int as val 
+        FROM interactions.interactions 
+        WHERE created_at >= date_trunc('day', NOW())
+      `;
+      const interactionsToday = interactionsTodayResult[0]?.val || 0;
 
       return {
-        totalDebtors,
-        totalContracts,
-        totalDebt,
-        remainingDebt,
-        collectedAmount,
+        totalDebt: Math.round(totalDebt * 100) / 100,
+        collectedThisMonth: Math.round(collectedThisMonth * 100) / 100,
+        collectedLastMonth: Math.round(collectedLastMonth * 100) / 100,
         collectionRate: Math.round(collectionRate * 100) / 100,
-        activePtp,
-        overduePtp,
+        activeDebtors,
+        activeContracts,
+        ptpThisMonth,
+        ptpKeptRate: Math.round(ptpKeptRate * 100) / 100,
+        tasksToday,
+        overdueTasksCount,
+        newDebtorsThisMonth,
+        interactionsToday,
       };
     } catch (e) {
       console.error('Error fetching dashboard analytics:', e);
@@ -78,8 +143,9 @@ export class AnalyticsService {
 
       const rows = await this.prisma.$queryRawUnsafe<any[]>(query);
       return rows.map(r => ({
+        date: r.label,
+        value: r.collected || 0,
         label: r.label,
-        collected: r.collected || 0,
       }));
     } catch (e) {
       console.error('Error fetching collection rate:', e);
@@ -187,9 +253,11 @@ export class AnalyticsService {
       const rows = await this.prisma.$queryRaw<any[]>`
         SELECT 
           ps.name as "stageName", 
-          COUNT(cp.contract_id)::int as count 
+          COUNT(cp.contract_id)::int as count,
+          COALESCE(SUM(c.remaining_amount), 0)::float as "totalDebt"
         FROM pipeline.pipeline_stages ps 
         LEFT JOIN pipeline.contract_pipelines cp ON ps.id = cp.stage_id 
+        LEFT JOIN debtors.contracts c ON cp.contract_id = c.id
         GROUP BY ps.name, ps.order 
         ORDER BY ps.order
       `;
@@ -205,12 +273,97 @@ export class AnalyticsService {
 
       return rows.map(r => ({
         stageName: r.stageName,
-        color: colors[r.stageName] || '#94a3b8',
+        stageColor: colors[r.stageName] || '#94a3b8',
         count: r.count || 0,
+        totalDebt: r.totalDebt || 0,
       }));
     } catch (e) {
       console.error('Error fetching pipeline conversion:', e);
       throw new InternalServerErrorException('Ошибка при расчете конверсии воронки: ' + e.message);
+    }
+  }
+
+  async getInteractionStats(filters: any = {}) {
+    try {
+      const rawStats = await this.prisma.$queryRaw<any[]>`
+        SELECT type, direction, status, COUNT(*)::int as count
+        FROM interactions.interactions
+        GROUP BY type, direction, status
+      `;
+
+      let callOutboundTotal = 0;
+      let callOutboundAnswered = 0;
+      let callInboundTotal = 0;
+      let callInboundAnswered = 0;
+      let smsTotal = 0;
+      let emailTotal = 0;
+      let meetingTotal = 0;
+      let letterTotal = 0;
+
+      for (const row of rawStats) {
+        const type = row.type;
+        const dir = row.direction;
+        const status = row.status;
+        const cnt = row.count;
+
+        if (type === 'CALL') {
+          if (dir === 'OUTBOUND') {
+            callOutboundTotal += cnt;
+            if (status === 'ANSWERED') {
+              callOutboundAnswered += cnt;
+            }
+          } else {
+            callInboundTotal += cnt;
+            if (status === 'ANSWERED') {
+              callInboundAnswered += cnt;
+            }
+          }
+        } else if (type === 'SMS') {
+          smsTotal += cnt;
+        } else if (type === 'EMAIL') {
+          emailTotal += cnt;
+        } else if (type === 'MEET') {
+          meetingTotal += cnt;
+        } else {
+          letterTotal += cnt;
+        }
+      }
+
+      return [
+        {
+          type: 'call_outbound',
+          count: callOutboundTotal,
+          successRate: callOutboundTotal > 0 ? Math.round((callOutboundAnswered / callOutboundTotal) * 100) : 0,
+        },
+        {
+          type: 'call_inbound',
+          count: callInboundTotal,
+          successRate: callInboundTotal > 0 ? Math.round((callInboundAnswered / callInboundTotal) * 100) : 0,
+        },
+        {
+          type: 'sms',
+          count: smsTotal,
+          successRate: 100,
+        },
+        {
+          type: 'email',
+          count: emailTotal,
+          successRate: 100,
+        },
+        {
+          type: 'meeting',
+          count: meetingTotal,
+          successRate: 100,
+        },
+        {
+          type: 'letter',
+          count: letterTotal,
+          successRate: 100,
+        },
+      ];
+    } catch (e) {
+      console.error('Error fetching interaction stats:', e);
+      throw new InternalServerErrorException('Ошибка при расчете статистики взаимодействий: ' + e.message);
     }
   }
 
@@ -353,6 +506,90 @@ export class AnalyticsService {
     } catch (e) {
       console.error('Error exporting analytics to Excel:', e);
       throw new InternalServerErrorException('Ошибка экспорта отчета: ' + e.message);
+    }
+  }
+
+  async exportDebtorsToExcel(res: Response) {
+    try {
+      const debtors = await this.prisma.$queryRaw<any[]>`
+        SELECT 
+          d.id,
+          d.first_name as "firstName",
+          d.last_name as "lastName",
+          d.middle_name as "middleName",
+          d.phone,
+          d.email,
+          d.passport_series as "passportSeries",
+          d.passport_number as "passportNumber",
+          d.birth_date as "birthDate",
+          d.registration_address as "registrationAddress",
+          d.actual_address as "actualAddress",
+          COALESCE(SUM(c.total_amount), 0)::float as "totalDebt",
+          COALESCE(SUM(c.remaining_amount), 0)::float as "remainingDebt",
+          COUNT(c.id)::int as "contractsCount"
+        FROM debtors.debtors d
+        LEFT JOIN debtors.contracts c ON d.id = c.debtor_id
+        WHERE d.deleted_at IS NULL
+        GROUP BY d.id
+        ORDER BY d.last_name, d.first_name
+      `;
+
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet('Должники');
+
+      sheet.columns = [
+        { header: 'ФИО должника', key: 'fullName', width: 35 },
+        { header: 'Телефон', key: 'phone', width: 20 },
+        { header: 'Email', key: 'email', width: 25 },
+        { header: 'Паспорт (серия)', key: 'passportSeries', width: 15 },
+        { header: 'Паспорт (номер)', key: 'passportNumber', width: 15 },
+        { header: 'Дата рождения', key: 'birthDate', width: 18 },
+        { header: 'Адрес регистрации', key: 'registrationAddress', width: 35 },
+        { header: 'Фактический адрес', key: 'actualAddress', width: 35 },
+        { header: 'Кол-во договоров', key: 'contractsCount', width: 18 },
+        { header: 'Сумма долга', key: 'totalDebt', width: 20 },
+        { header: 'Остаток долга', key: 'remainingDebt', width: 20 },
+      ];
+
+      for (const d of debtors) {
+        const fullName = `${d.lastName || ''} ${d.firstName || ''} ${d.middleName || ''}`.trim();
+        const birthDateStr = d.birthDate ? new Date(d.birthDate).toLocaleDateString('ru-RU') : '';
+        sheet.addRow({
+          fullName,
+          phone: d.phone || '',
+          email: d.email || '',
+          passportSeries: d.passportSeries || '',
+          passportNumber: d.passportNumber || '',
+          birthDate: birthDateStr,
+          registrationAddress: d.registrationAddress || '',
+          actualAddress: d.actualAddress || '',
+          contractsCount: d.contractsCount || 0,
+          totalDebt: d.totalDebt || 0,
+          remainingDebt: d.remainingDebt || 0,
+        });
+      }
+
+      sheet.getRow(1).font = { bold: true };
+      sheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFE0E0E0' }
+      };
+
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      res.setHeader(
+        'Content-Disposition',
+        'attachment; filename=debtors_export.xlsx',
+      );
+
+      await workbook.xlsx.write(res);
+      res.end();
+    } catch (e) {
+      console.error('Error exporting debtors to Excel:', e);
+      throw new InternalServerErrorException('Ошибка экспорта должников: ' + e.message);
     }
   }
 }

@@ -8,10 +8,20 @@ generator client {
   binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
 }
 
+enum TaskType {
+  CALL
+  EMAIL
+  SMS
+  MEETING
+  DOCUMENT
+  OTHER
+}
+
 model Task {
   id           String        @id @default(uuid())
   title        String        @map("title")
   description  String?       @map("description")
+  type         TaskType      @default(CALL) @map("type")
   status       String        @default("PENDING") @map("status") // PENDING, IN_PROGRESS, COMPLETED, OVERDUE
   priority     String        @default("MEDIUM") @map("priority") // LOW, MEDIUM, HIGH
   dueDate      DateTime?     @map("due_date")
@@ -19,6 +29,7 @@ model Task {
   debtorId     String?       @map("debtor_id")
   contractId   String?       @map("contract_id")
   completedAt  DateTime?     @map("completed_at")
+  createdById  String?       @map("created_by_id")
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
   comments     TaskComment[]

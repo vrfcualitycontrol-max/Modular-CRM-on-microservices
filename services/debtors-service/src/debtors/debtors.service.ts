@@ -52,8 +52,17 @@ export class DebtorsService {
 
     const totalPages = Math.ceil(total / pageSize);
 
+    const mappedData = data.map(debtor => ({
+      ...debtor,
+      fullName: `${debtor.lastName || ''} ${debtor.firstName || ''} ${debtor.middleName || ''}`.trim(),
+      contracts: debtor.contracts ? debtor.contracts.map(c => ({
+        ...c,
+        status: c.status.toLowerCase(),
+      })) : [],
+    }));
+
     return {
-      data,
+      data: mappedData,
       meta: {
         total,
         page,
@@ -80,13 +89,49 @@ export class DebtorsService {
       throw new NotFoundException('Должник не найден');
     }
 
-    return debtor;
+    return {
+      ...debtor,
+      fullName: `${debtor.lastName || ''} ${debtor.firstName || ''} ${debtor.middleName || ''}`.trim(),
+      contracts: debtor.contracts ? debtor.contracts.map(c => ({
+        ...c,
+        status: c.status.toLowerCase(),
+      })) : [],
+    };
   }
 
-  async createDebtor(createDebtorDto: CreateDebtorDto, userId: string) {
+  async createDebtor(dto: any, userId: string) {
+    let firstName = dto.firstName || '';
+    let lastName = dto.lastName || '';
+    let middleName = dto.middleName || '';
+
+    if (dto.fullName && (!firstName || !lastName)) {
+      const parts = dto.fullName.trim().split(/\s+/);
+      if (parts.length >= 3) {
+        lastName = parts[0];
+        firstName = parts[1];
+        middleName = parts.slice(2).join(' ');
+      } else if (parts.length === 2) {
+        lastName = parts[0];
+        firstName = parts[1];
+      } else {
+        firstName = parts[0] || '';
+        lastName = '';
+      }
+    }
+
+    const registrationAddress = dto.registrationAddress || dto.address || '';
+    const actualAddress = dto.actualAddress || dto.address || '';
+
+    const { fullName, address, notes, phone2, ...rest } = dto;
+
     const debtor = await this.prisma.debtor.create({
       data: {
-        ...createDebtorDto,
+        ...rest,
+        firstName,
+        lastName,
+        middleName: middleName || undefined,
+        registrationAddress: registrationAddress || undefined,
+        actualAddress: actualAddress || undefined,
         createdById: userId,
       },
     });
@@ -102,7 +147,10 @@ export class DebtorsService {
       createdAt: debtor.createdAt.toISOString(),
     });
 
-    return debtor;
+    return {
+      ...debtor,
+      fullName: `${debtor.lastName || ''} ${debtor.firstName || ''} ${debtor.middleName || ''}`.trim(),
+    };
   }
 
   async updateDebtor(id: string, updateDebtorDto: UpdateDebtorDto, userId: string) {
@@ -158,10 +206,47 @@ export class DebtorsService {
   }
 
   // ─── CONTRACTS ──────────────────────────────────────────────────────────────
-  async findAllContracts() {
-    return this.prisma.contract.findMany({
-      include: { debtor: true },
-    });
+  async findAllContracts(query?: { search?: string; status?: string; page?: number; limit?: number }) {
+    if (!query || (!query.page && !query.limit && !query.search && !query.status)) {
+      return this.prisma.contract.findMany({
+        include: { debtor: true },
+      });
+    }
+
+    const page = Number(query.page) || 1;
+    const limit = Number(query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+    if (query.status) {
+      where.status = query.status.toUpperCase();
+    }
+    if (query.search) {
+      where.OR = [
+        { contractNumber: { contains: query.search, mode: 'insensitive' } },
+        { debtor: { firstName: { contains: query.search, mode: 'insensitive' } } },
+        { debtor: { lastName: { contains: query.search, mode: 'insensitive' } } },
+      ];
+    }
+
+    const [data, total] = await Promise.all([
+      this.prisma.contract.findMany({
+        where,
+        include: { debtor: true },
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.contract.count({ where }),
+    ]);
+
+    return {
+      data,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   async findOneContract(id: string) {
@@ -174,7 +259,10 @@ export class DebtorsService {
       throw new NotFoundException('Контракт не найден');
     }
 
-    return contract;
+    return {
+      ...contract,
+      status: contract.status.toLowerCase(),
+    };
   }
 
   async createContract(createContractDto: CreateContractDto) {
@@ -192,6 +280,7 @@ export class DebtorsService {
     const contract = await this.prisma.contract.create({
       data: {
         ...createContractDto,
+        status: (createContractDto.status || 'NEW').toUpperCase(),
         remainingAmount: createContractDto.totalAmount, // По умолчанию остаток равен сумме долга
       },
     });
@@ -207,7 +296,10 @@ export class DebtorsService {
       createdAt: contract.createdAt.toISOString(),
     });
 
-    return contract;
+    return {
+      ...contract,
+      status: contract.status.toLowerCase(),
+    };
   }
 
   emitContractCreated(contract: any) {
@@ -224,7 +316,14 @@ export class DebtorsService {
   }
 
   async updateContract(id: string, updateContractDto: UpdateContractDto, userId: string) {
-    const current = await this.findOneContract(id);
+    const current = await this.prisma.contract.findUnique({ where: { id } });
+    if (!current) {
+      throw new NotFoundException('Контракт не найден');
+    }
+
+    if (updateContractDto.status) {
+      updateContractDto.status = updateContractDto.status.toUpperCase();
+    }
 
     const historyEntries = [];
     for (const key of Object.keys(updateContractDto)) {
@@ -270,7 +369,10 @@ export class DebtorsService {
       });
     }
 
-    return updated;
+    return {
+      ...updated,
+      status: updated.status.toLowerCase(),
+    };
   }
 
   async updateContractStatus(id: string, status: string, userId: string) {
@@ -279,9 +381,13 @@ export class DebtorsService {
 
   async findContractsByDebtor(debtorId: string) {
     await this.findOneDebtor(debtorId);
-    return this.prisma.contract.findMany({
+    const contracts = await this.prisma.contract.findMany({
       where: { debtorId },
     });
+    return contracts.map(c => ({
+      ...c,
+      status: c.status.toLowerCase(),
+    }));
   }
 
   async findHistoryByDebtor(debtorId: string) {
@@ -302,7 +408,10 @@ export class DebtorsService {
       throw new NotFoundException('Договор с таким номером не найден');
     }
 
-    return contract;
+    return {
+      ...contract,
+      status: contract.status.toLowerCase(),
+    };
   }
 
   // ─── NATS SUBSCRIPTIONS ──────────────────────────────────────────────────────

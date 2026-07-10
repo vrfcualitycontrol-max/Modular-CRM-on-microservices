@@ -14,13 +14,34 @@ export class PtpService {
 
   // ─── PTP CRUD ───────────────────────────────────────────────────────────────
   async createPtp(createPtpDto: CreatePtpDto, userId: string) {
-    return this.prisma.pTP.create({
+    const ptp = await this.prisma.pTP.create({
       data: {
         ...createPtpDto,
         promisedDate: new Date(createPtpDto.promisedDate),
         createdById: userId,
       },
     });
+
+    const users = await this.prisma.$queryRawUnsafe<any[]>(
+      `SELECT first_name as "firstName", last_name as "lastName" FROM auth.users WHERE id = '${userId}'`
+    );
+    const user = users[0];
+    const fullName = user ? `${user.lastName || ''} ${user.firstName || ''}`.trim() : 'Неизвестный';
+
+    return {
+      id: ptp.id,
+      debtorId: ptp.debtorId,
+      contractId: ptp.contractId,
+      promisedAmount: ptp.promisedAmount,
+      promisedDate: ptp.promisedDate,
+      status: 'pending',
+      agentId: userId,
+      agent: {
+        id: userId,
+        fullName,
+      },
+      createdAt: ptp.createdAt,
+    };
   }
 
   async findAllPtps() {
@@ -85,9 +106,44 @@ export class PtpService {
   }
 
   async findPtpsByDebtor(debtorId: string) {
-    return this.prisma.pTP.findMany({
+    const ptps = await this.prisma.pTP.findMany({
       where: { debtorId },
       orderBy: { createdAt: 'desc' },
+    });
+
+    const userIds = [...new Set(ptps.map(p => p.createdById).filter(id => id))];
+    let users: any[] = [];
+    if (userIds.length > 0) {
+      users = await this.prisma.$queryRawUnsafe<any[]>(
+        `SELECT id, first_name as "firstName", last_name as "lastName" FROM auth.users WHERE id IN (${userIds.map(id => `'${id}'`).join(',')})`
+      );
+    }
+    const userMap = new Map(users.map(u => [u.id, u]));
+
+    const statusMap: Record<string, string> = {
+      'PENDING': 'pending',
+      'FULFILLED': 'kept',
+      'PARTIAL': 'partial',
+      'BROKEN': 'broken',
+    };
+
+    return ptps.map(p => {
+      const user = userMap.get(p.createdById);
+      const fullName = user ? `${user.lastName || ''} ${user.firstName || ''}`.trim() : 'Неизвестный';
+      return {
+        id: p.id,
+        debtorId: p.debtorId,
+        contractId: p.contractId,
+        promisedAmount: p.promisedAmount,
+        promisedDate: p.promisedDate,
+        status: statusMap[p.status] || p.status.toLowerCase(),
+        agentId: p.createdById,
+        agent: {
+          id: p.createdById,
+          fullName,
+        },
+        createdAt: p.createdAt,
+      };
     });
   }
 

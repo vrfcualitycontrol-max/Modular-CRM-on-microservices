@@ -13,10 +13,17 @@ export class TasksService {
   ) {}
 
   // ─── TASKS CRUD ─────────────────────────────────────────────────────────────
-  async createTask(createTaskDto: CreateTaskDto) {
+  async createTask(createTaskDto: CreateTaskDto, userId?: string) {
+    const type = (createTaskDto.type || 'CALL').toUpperCase() as any;
+    const createdById = userId || createTaskDto.createdById || 'system';
+
+    const { type: _, createdById: __, ...rest } = createTaskDto;
+
     return this.prisma.task.create({
       data: {
-        ...createTaskDto,
+        ...rest,
+        type,
+        createdById,
         dueDate: createTaskDto.dueDate ? new Date(createTaskDto.dueDate) : null,
       },
     });
@@ -103,13 +110,24 @@ export class TasksService {
     });
   }
 
-  async bulkCreateTasks(dto: { tasks: CreateTaskDto[] }) {
-    const createdTasks = [];
-    for (const taskDto of dto.tasks) {
-      const task = await this.createTask(taskDto);
-      createdTasks.push(task);
-    }
-    return { success: true, count: createdTasks.length, tasks: createdTasks };
+  async bulkCreateTasks(dto: { tasks: CreateTaskDto[] }, userId?: string) {
+    const data = dto.tasks.map((taskDto) => {
+      const type = (taskDto.type || 'CALL').toUpperCase() as any;
+      const createdById = userId || taskDto.createdById || 'system';
+      const { type: _, createdById: __, ...rest } = taskDto;
+      return {
+        ...rest,
+        type,
+        createdById,
+        dueDate: taskDto.dueDate ? new Date(taskDto.dueDate) : null,
+      };
+    });
+
+    await this.prisma.task.createMany({
+      data,
+    });
+
+    return { success: true, count: data.length };
   }
 
   async getCalendar(query: { assignedToId?: string }) {
