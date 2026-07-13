@@ -114,59 +114,59 @@
 
 ### Задача 3.1 — API-слой фронтенда (🔴 Критично)
 
-- [ ] **3.1.1** Создать `frontend/src/api/interactions.ts` — обёртка над interactions-service (`GET /interactions/debtor/:id`, `POST /interactions`, `GET /scripts`)
-- [ ] **3.1.2** Создать `frontend/src/api/users.ts` — обёртка над users-service (`GET /users`, `GET /users/:id`, `PATCH /users/:id`, `PATCH /users/:id/deactivate`)
-- [ ] **3.1.3** Перенести PTP-вызовы из `debtors.ts` в отдельный `frontend/src/api/ptp.ts`
+- [x] **3.1.1** Создать `frontend/src/api/interactions.ts` — обёртка над interactions-service (`GET /interactions/debtor/:id`, `POST /interactions`, `GET /scripts`)
+- [x] **3.1.2** Создать `frontend/src/api/users.ts` — обёртка над users-service (`GET /users`, `GET /users/:id`, `PATCH /users/:id`, `PATCH /users/:id/deactivate`)
+- [x] **3.1.3** Перенести PTP-вызовы из `debtors.ts` в отдельный `frontend/src/api/ptp.ts`
 
 ### Задача 3.2 — Страница Dashboard (🔴 Критично)
 
-- [ ] **3.2.1** Исправить все API-вызовы в DashboardPage (привести к реальным эндпоинтам после выполнения задачи 1.1)
-- [ ] **3.2.2** Добавить обработку состояний loading/error для всех виджетов
+- [x] **3.2.1** Исправить все API-вызовы в DashboardPage (привести к реальным эндпоинтам после выполнения задачи 1.1)
+- [x] **3.2.2** Добавить обработку состояний loading/error для всех виджетов
 
 ### Задача 3.3 — Страница DebtorDetailPage (🔴 Критично)
 
-- [ ] **3.3.1** Переключить вызов взаимодействий на `interactionsApi.getByDebtor(debtorId)` из `src/api/interactions.ts`
-- [ ] **3.3.2** Переключить вызов PTP на `ptpApi.getByDebtor(debtorId)` из `src/api/ptp.ts`
-- [ ] **3.3.3** Переключить создание взаимодействия на `interactionsApi.create(dto)` из `src/api/interactions.ts`
+- [x] **3.3.1** Переключить вызов взаимодействий на `interactionsApi.getByDebtor(debtorId)` из `src/api/interactions.ts`
+- [x] **3.3.2** Переключить вызов PTP на `ptpApi.getByDebtor(debtorId)` из `src/api/ptp.ts`
+- [x] **3.3.3** Переключить создание взаимодействия на `interactionsApi.create(dto)` из `src/api/interactions.ts`
 
 ### Задача 3.4 — Страница ContractsPage (🔴 Критично)
 
-- [ ] **3.4.1** После добавления `GET /debtors/contracts/all` в бэкенде — проверить и исправить вызов в ContractsPage
-- [ ] **3.4.2** Добавить фильтрацию по статусу с учётом реальных enum-значений бэкенда
+- [x] **3.4.1** После добавления `GET /debtors/contracts/all` в бэкенде — проверить и исправить вызов в ContractsPage
+- [x] **3.4.2** Добавить фильтрацию по статусу с учётом реальных enum-значений бэкенда
 
 ### Задача 3.5 — Страница AnalyticsPage (🔴 Критично)
 
-- [ ] **3.5.1** Исправить все API-вызовы после выполнения задачи 1.1
+- [x] **3.5.1** Исправить все API-вызовы после выполнения задачи 1.1
 
 ### Задача 3.6 — Страница SettingsPage (🟡 Важно)
 
-- [ ] **3.6.1** Подключить API `notifications.ts` для загрузки и сохранения настроек уведомлений (сейчас чекбоксы статичны)
-- [ ] **3.6.2** Подключить вызов `PATCH /users/:id` для обновления профиля пользователя
-- [ ] **3.6.3** После добавления `POST /auth/change-password` — проверить что форма смены пароля работает
-- [ ] **3.6.4** Реализовать раздел "Пользователи" в Admin-панели через `usersApi` (список, деактивация)
-- [ ] **3.6.5** Реализовать раздел "Этапы Pipeline" в Admin-панели (CRUD этапов через pipeline API)
+- [x] **3.6.1** Подключить API `notifications.ts` для загрузки и сохранения настроек уведомлений (сейчас чекбоксы статичны)
+- [x] **3.6.2** Подключить вызов `PATCH /users/:id` для обновления профиля пользователя
+- [x] **3.6.3** После добавления `POST /auth/change-password` — проверить что форма смены пароля работает
+- [x] **3.6.4** Реализовать раздел "Пользователи" в Admin-панели через `usersApi` (список, деактивация)
+- [x] **3.6.5** Реализовать раздел "Этапы Pipeline" в Admin-панели (CRUD этапов через pipeline API)
 
 ### Задача 3.7 — Аутентификация и безопасность (🟡 Важно)
 
-- [ ] **3.7.1** Добавить `PrivateRoute` компонент — редиректить неаутентифицированных пользователей на `/login`
-- [ ] **3.7.2** Убрать `refreshToken` из `localStorage` — хранить только `accessToken`, полагаться на HttpOnly cookie для refresh
+- [x] **3.7.1** Добавить `PrivateRoute` компонент — редиректить неаутентифицированных пользователей на `/login`
+- [x] **3.7.2** Убрать `refreshToken` из `localStorage` — хранить только `accessToken`, полагаться на HttpOnly cookie для refresh
 
 ### Задача 3.8 — Форма создания должника (🔴 Критично)
 
-- [ ] **3.8.1** Разделить поле `fullName` на `firstName` и `lastName` в форме создания должника (DebtorsPage) — привести к типам бэкенда
-- [ ] **3.8.2** Проверить все поля CreateDebtorDto на соответствие Prisma-схеме debtors-service
+- [x] **3.8.1** Разделить поле `fullName` на `firstName` и `lastName` в форме создания должника (DebtorsPage) — привести к типам бэкенда
+- [x] **3.8.2** Проверить все поля CreateDebtorDto на соответствие Prisma-схеме debtors-service
 
 ### Задача 3.9 — Очистка легаси-кода (🟢 Желательно)
 
-- [ ] **3.9.1** Переместить или удалить `src/components/ApiNavigator.tsx` (13KB, не используется)
-- [ ] **3.9.2** Переместить или удалить `src/components/BudgetCalculator.tsx` (17KB, не используется)
-- [ ] **3.9.3** Переместить или удалить `src/components/CollectorSimulator.tsx` (56KB, не используется)
-- [ ] **3.9.4** Переместить или удалить `src/components/GanttChart.tsx` (19KB, не используется)
-- [ ] **3.9.5** Переместить или удалить `src/components/GeminiArchitect.tsx` (12KB, не используется)
-- [ ] **3.9.6** Переместить или удалить `src/components/SchemaVisualizer.tsx` (12KB, не используется)
-- [ ] **3.9.7** Переместить `src/data.ts` (37KB mock-данные) в `src/_legacy/` или удалить
-- [ ] **3.9.8** Убрать verify-скрипты из src директорий сервисов (`verify_phase2.ts`, `verify_phase3.ts`, `verify_phase4.ts` в tasks-service)
-- [ ] **3.9.9** Убрать legacy типы из `src/types/index.ts` (`Sprint`, `FieldInfo`, `TableInfo`)
+- [x] **3.9.1** Переместить или удалить `src/components/ApiNavigator.tsx` (13KB, не используется)
+- [x] **3.9.2** Переместить или удалить `src/components/BudgetCalculator.tsx` (17KB, не используется)
+- [x] **3.9.3** Переместить или удалить `src/components/CollectorSimulator.tsx` (56KB, не используется)
+- [x] **3.9.4** Переместить или удалить `src/components/GanttChart.tsx` (19KB, не используется)
+- [x] **3.9.5** Переместить или удалить `src/components/GeminiArchitect.tsx` (12KB, не используется)
+- [x] **3.9.6** Переместить или удалить `src/components/SchemaVisualizer.tsx` (12KB, не используется)
+- [x] **3.9.7** Переместить `src/data.ts` (37KB mock-данные) в `src/_legacy/` или удалить
+- [x] **3.9.8** Убрать verify-скрипты из src директорий сервисов (`verify_phase2.ts`, `verify_phase3.ts`, `verify_phase4.ts` в tasks-service)
+- [x] **3.9.9** Убрать legacy типы из `src/types/index.ts` (`Sprint`, `FieldInfo`, `TableInfo`)
 
 ---
 
