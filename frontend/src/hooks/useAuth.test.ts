@@ -33,7 +33,6 @@ describe('useAuth Hook', () => {
           updatedAt: '',
         },
         'token',
-        'refresh',
       );
     });
 
@@ -57,7 +56,6 @@ describe('useAuth Hook', () => {
           updatedAt: '',
         },
         'token',
-        'refresh',
       );
     });
 
@@ -81,7 +79,6 @@ describe('useAuth Hook', () => {
           updatedAt: '',
         },
         'token',
-        'refresh',
       );
     });
 

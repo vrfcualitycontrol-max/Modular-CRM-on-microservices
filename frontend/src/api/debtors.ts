@@ -6,10 +6,7 @@ import type {
   Debtor,
   DebtorFilters,
   DebtorListItem,
-  Interaction,
   PaginatedResponse,
-  PTP,
-  CreatePTPDto,
 } from '@/types';
 
 export const debtorsApi = {
@@ -28,20 +25,6 @@ export const debtorsApi = {
   // Contracts
   getContracts: (debtorId: string) =>
     api.get<Contract[]>(`/debtors/${debtorId}/contracts`).then((r) => r.data),
-
-  // Interactions
-  getInteractions: (debtorId: string) =>
-    api.get<Interaction[]>(`/interactions/debtor/${debtorId}`).then((r) => r.data),
-
-  createInteraction: (debtorId: string, dto: Partial<Interaction>) =>
-    api.post<Interaction>('/interactions', { ...dto, debtorId }).then((r) => r.data),
-
-  // PTP
-  getPTPs: (debtorId: string) =>
-    api.get<PTP[]>(`/ptp/debtor/${debtorId}`).then((r) => r.data),
-
-  createPTP: (dto: CreatePTPDto) =>
-    api.post<PTP>('/ptp', dto).then((r) => r.data),
 };
 
 // ---- Contracts standalone ----
@@ -73,20 +56,6 @@ export const useDebtorContracts = (debtorId: string) =>
     enabled: !!debtorId,
   });
 
-export const useDebtorInteractions = (debtorId: string) =>
-  useQuery({
-    queryKey: ['debtors', debtorId, 'interactions'],
-    queryFn: () => debtorsApi.getInteractions(debtorId),
-    enabled: !!debtorId,
-  });
-
-export const useDebtorPTPs = (debtorId: string) =>
-  useQuery({
-    queryKey: ['debtors', debtorId, 'ptps'],
-    queryFn: () => debtorsApi.getPTPs(debtorId),
-    enabled: !!debtorId,
-  });
-
 export const useContracts = (params?: { search?: string; status?: string; page?: number; limit?: number }) =>
   useQuery({
     queryKey: ['contracts', params],
@@ -110,24 +79,6 @@ export const useUpdateDebtor = (id: string) => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['debtors', id] });
       qc.invalidateQueries({ queryKey: ['debtors'] });
-    },
-  });
-};
-
-export const useCreateInteraction = (debtorId: string) => {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (dto: Partial<Interaction>) => debtorsApi.createInteraction(debtorId, dto),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['debtors', debtorId, 'interactions'] }),
-  });
-};
-
-export const useCreatePTP = () => {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: debtorsApi.createPTP,
-    onSuccess: (_data, variables) => {
-      qc.invalidateQueries({ queryKey: ['debtors', variables.debtorId, 'ptps'] });
     },
   });
 };

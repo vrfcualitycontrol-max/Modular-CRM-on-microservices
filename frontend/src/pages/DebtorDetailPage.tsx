@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Phone, Mail, MapPin, Calendar, Edit, MessageSquare, CreditCard, CheckCircle2, XCircle, Clock } from 'lucide-react';
-import { useDebtor, useDebtorContracts, useDebtorInteractions, useDebtorPTPs } from '@/api/debtors';
+import { ArrowLeft, Phone, Mail, MapPin, Calendar, Edit, MessageSquare, CreditCard, CheckCircle2, XCircle, Clock, Plus } from 'lucide-react';
+import { useDebtor, useDebtorContracts } from '@/api/debtors';
+import { useDebtorInteractions, useCreateInteraction } from '@/api/interactions';
+import { useDebtorPTPs, useCreatePTP } from '@/api/ptp';
 import { formatPhone, formatCurrency, formatDate, formatDateTime, getInitials } from '@/lib/utils';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +11,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogBody } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { toast } from 'sonner';
 import type { Contract, Interaction, PTP } from '@/types';
 
 const INTERACTION_LABELS: Record<string, string> = {
@@ -46,6 +52,62 @@ export default function DebtorDetailPage() {
   const { data: contracts } = useDebtorContracts(id!);
   const { data: interactions } = useDebtorInteractions(id!);
   const { data: ptps } = useDebtorPTPs(id!);
+
+  const [logContactOpen, setLogContactOpen] = useState(false);
+  const [logPtpOpen, setLogPtpOpen] = useState(false);
+
+  const createInteraction = useCreateInteraction(id!);
+  const createPTP = useCreatePTP();
+
+  const handleContactSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const type = fd.get('type') as string;
+    const result = fd.get('result') as string;
+    const notes = fd.get('notes') as string;
+
+    createInteraction.mutate(
+      { type, result, notes: notes || undefined },
+      {
+        onSuccess: () => {
+          toast.success('Контакт успешно записан');
+          setLogContactOpen(false);
+        },
+        onError: () => toast.error('Не удалось записать контакт'),
+      }
+    );
+  };
+
+  const handlePtpSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const contractId = fd.get('contractId') as string;
+    const amount = Number(fd.get('amount'));
+    const date = fd.get('date') as string;
+    const notes = fd.get('notes') as string;
+
+    if (!contractId) {
+      toast.error('Выберите договор');
+      return;
+    }
+
+    createPTP.mutate(
+      {
+        debtorId: id!,
+        contractId,
+        promisedAmount: amount,
+        promisedDate: new Date(date).toISOString(),
+        notes: notes || undefined,
+      },
+      {
+        onSuccess: () => {
+          toast.success('Обещание платежа успешно зафиксировано');
+          setLogPtpOpen(false);
+        },
+        onError: () => toast.error('Не удалось создать PTP'),
+      }
+    );
+  };
 
   if (isLoading) {
     return (
@@ -243,7 +305,13 @@ export default function DebtorDetailPage() {
         </TabsContent>
 
         {/* PTP tab */}
-        <TabsContent value="ptp">
+        <TabsContent value="ptp" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-sm font-semibold text-[hsl(var(--fg-muted))]">Активные обещания платежа</h3>
+            <Button size="sm" onClick={() => setLogPtpOpen(true)} className="gap-1.5" id="log-ptp-btn">
+              <Plus className="h-4 w-4" /> Добавить PTP
+            </Button>
+          </div>
           <div className="space-y-3">
             {!ptps || ptps.length === 0 ? (
               <Card><CardContent className="py-10 text-center text-sm text-[hsl(var(--fg-muted))]">Обещаний оплаты нет</CardContent></Card>
@@ -272,7 +340,13 @@ export default function DebtorDetailPage() {
         </TabsContent>
 
         {/* History tab */}
-        <TabsContent value="history">
+        <TabsContent value="history" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-sm font-semibold text-[hsl(var(--fg-muted))]">История взаимодействий</h3>
+            <Button size="sm" onClick={() => setLogContactOpen(true)} className="gap-1.5" id="log-contact-btn">
+              <Plus className="h-4 w-4" /> Зафиксировать контакт
+            </Button>
+          </div>
           <div className="space-y-3">
             {!interactions || interactions.length === 0 ? (
               <Card><CardContent className="py-10 text-center text-sm text-[hsl(var(--fg-muted))]">История взаимодействий пуста</CardContent></Card>
@@ -309,6 +383,136 @@ export default function DebtorDetailPage() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Log Contact Dialog */}
+      <Dialog open={logContactOpen} onOpenChange={setLogContactOpen}>
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Зафиксировать контакт</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleContactSubmit}>
+            <DialogBody className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="contact-type">Способ связи *</Label>
+                <select
+                  id="contact-type"
+                  name="type"
+                  required
+                  className="w-full h-10 px-3 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--bg))] text-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))] text-[hsl(var(--fg))]"
+                >
+                  <option value="call_outbound">Исходящий звонок</option>
+                  <option value="call_inbound">Входящий звонок</option>
+                  <option value="sms">SMS</option>
+                  <option value="email">Email</option>
+                  <option value="meeting">Встреча</option>
+                  <option value="letter">Письмо</option>
+                </select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="contact-result">Результат контакта *</Label>
+                <select
+                  id="contact-result"
+                  name="result"
+                  required
+                  className="w-full h-10 px-3 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--bg))] text-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))] text-[hsl(var(--fg))]"
+                >
+                  <option value="no_answer">Не отвечает</option>
+                  <option value="answered">Ответил</option>
+                  <option value="promised_to_pay">Обещал оплатить</option>
+                  <option value="refused">Отказался</option>
+                  <option value="wrong_number">Неверный номер</option>
+                  <option value="busy">Занято</option>
+                  <option value="partial_payment">Частичная оплата</option>
+                  <option value="full_payment">Полная оплата</option>
+                  <option value="callback_requested">Просит перезвонить</option>
+                  <option value="other">Прочее</option>
+                </select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="contact-notes">Примечания / Комментарий</Label>
+                <Input
+                  id="contact-notes"
+                  name="notes"
+                  placeholder="Опишите результат контакта подробно..."
+                />
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setLogContactOpen(false)}>
+                Отмена
+              </Button>
+              <Button type="submit" loading={createInteraction.isPending}>
+                Записать
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add PTP Dialog */}
+      <Dialog open={logPtpOpen} onOpenChange={setLogPtpOpen}>
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Добавить обещание платежа (PTP)</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handlePtpSubmit}>
+            <DialogBody className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="ptp-contract">Договор *</Label>
+                <select
+                  id="ptp-contract"
+                  name="contractId"
+                  required
+                  className="w-full h-10 px-3 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--bg))] text-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))] text-[hsl(var(--fg))]"
+                >
+                  <option value="">Выберите договор...</option>
+                  {contracts?.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.contractNumber} (остаток: {formatCurrency(c.remainingDebt)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ptp-amount">Обещанная сумма (руб.) *</Label>
+                <Input
+                  id="ptp-amount"
+                  name="amount"
+                  type="number"
+                  required
+                  placeholder="Например, 5000"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ptp-date">Обещанная дата платежа *</Label>
+                <Input
+                  id="ptp-date"
+                  name="date"
+                  type="date"
+                  required
+                  min={new Date().toISOString().split('T')[0]}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ptp-notes">Примечания</Label>
+                <Input
+                  id="ptp-notes"
+                  name="notes"
+                  placeholder="Дополнительные примечания..."
+                />
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setLogPtpOpen(false)}>
+                Отмена
+              </Button>
+              <Button type="submit" loading={createPTP.isPending}>
+                Зафиксировать
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

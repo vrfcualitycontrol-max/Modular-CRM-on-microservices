@@ -19,12 +19,16 @@ import { SkeletonTable } from '@/components/ui/skeleton';
 import { useDebounce } from '@/hooks/useDebounce';
 
 const createSchema = z.object({
-  fullName: z.string().min(2, 'Минимум 2 символа'),
+  lastName: z.string().min(1, 'Введите фамилию'),
+  firstName: z.string().min(1, 'Введите имя'),
+  middleName: z.string().optional(),
   phone: z.string().min(6, 'Введите телефон'),
-  phone2: z.string().optional(),
   email: z.string().email('Некорректный email').optional().or(z.literal('')),
-  address: z.string().optional(),
-  notes: z.string().optional(),
+  passportSeries: z.string().optional(),
+  passportNumber: z.string().optional(),
+  birthDate: z.string().optional(),
+  registrationAddress: z.string().optional(),
+  actualAddress: z.string().optional(),
 });
 
 type CreateForm = z.infer<typeof createSchema>;
@@ -53,12 +57,16 @@ export default function DebtorsPage() {
 
   const onCreateSubmit = useCallback((dto: CreateForm) => {
     const cleaned: CreateDebtorDto = {
-      fullName: dto.fullName,
+      lastName: dto.lastName,
+      firstName: dto.firstName,
+      middleName: dto.middleName || undefined,
       phone: dto.phone,
-      phone2: dto.phone2 || undefined,
       email: dto.email || undefined,
-      address: dto.address || undefined,
-      notes: dto.notes || undefined,
+      passportSeries: dto.passportSeries || undefined,
+      passportNumber: dto.passportNumber || undefined,
+      birthDate: dto.birthDate || undefined,
+      registrationAddress: dto.registrationAddress || undefined,
+      actualAddress: dto.actualAddress || undefined,
     };
     createDebtor.mutate(cleaned, {
       onSuccess: (debtor) => {
@@ -271,9 +279,19 @@ export default function DebtorsPage() {
           </DialogHeader>
           <form onSubmit={handleSubmit(onCreateSubmit)}>
             <DialogBody className="grid grid-cols-1 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="new-fullName">ФИО *</Label>
-                <Input id="new-fullName" placeholder="Иванов Иван Иванович" error={errors.fullName?.message} {...register('fullName')} />
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="new-lastName">Фамилия *</Label>
+                  <Input id="new-lastName" placeholder="Иванов" error={errors.lastName?.message} {...register('lastName')} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="new-firstName">Имя *</Label>
+                  <Input id="new-firstName" placeholder="Иван" error={errors.firstName?.message} {...register('firstName')} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="new-middleName">Отчество</Label>
+                  <Input id="new-middleName" placeholder="Иванович" {...register('middleName')} />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
@@ -281,21 +299,31 @@ export default function DebtorsPage() {
                   <Input id="new-phone" placeholder="+7 (999) 000-00-00" error={errors.phone?.message} {...register('phone')} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="new-phone2">Телефон 2</Label>
-                  <Input id="new-phone2" placeholder="+7 (999) 000-00-00" {...register('phone2')} />
+                  <Label htmlFor="new-email">Email</Label>
+                  <Input id="new-email" type="email" placeholder="ivanov@mail.ru" error={errors.email?.message} {...register('email')} />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="new-passportSeries">Паспорт (серия)</Label>
+                  <Input id="new-passportSeries" placeholder="1234" {...register('passportSeries')} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="new-passportNumber">Паспорт (номер)</Label>
+                  <Input id="new-passportNumber" placeholder="567890" {...register('passportNumber')} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="new-birthDate">Дата рождения</Label>
+                  <Input id="new-birthDate" type="date" {...register('birthDate')} />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="new-email">Email</Label>
-                <Input id="new-email" type="email" placeholder="ivanov@mail.ru" error={errors.email?.message} {...register('email')} />
+                <Label htmlFor="new-registrationAddress">Адрес регистрации</Label>
+                <Input id="new-registrationAddress" placeholder="г. Москва, ул. Ленина, д. 1" {...register('registrationAddress')} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="new-address">Адрес</Label>
-                <Input id="new-address" placeholder="г. Москва, ул. Пушкина, д. 1" {...register('address')} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="new-notes">Примечания</Label>
-                <Input id="new-notes" placeholder="Дополнительная информация" {...register('notes')} />
+                <Label htmlFor="new-actualAddress">Фактический адрес</Label>
+                <Input id="new-actualAddress" placeholder="г. Москва, ул. Ленина, д. 1" {...register('actualAddress')} />
               </div>
             </DialogBody>
             <DialogFooter>

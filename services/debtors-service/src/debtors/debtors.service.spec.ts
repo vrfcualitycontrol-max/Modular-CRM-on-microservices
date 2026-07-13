@@ -58,7 +58,16 @@ describe('DebtorsService', () => {
 
       const result = await service.findAllDebtors({ page: 1, pageSize: 10 });
 
-      expect(result.data).toEqual(mockDebtors);
+      expect(result.data).toEqual([
+        {
+          id: 'd-1',
+          firstName: 'John',
+          lastName: 'Doe',
+          phone: '123',
+          fullName: 'Doe John',
+          contracts: [],
+        },
+      ]);
       expect(result.meta.total).toBe(1);
       expect(prisma.debtor.findMany).toHaveBeenCalled();
     });

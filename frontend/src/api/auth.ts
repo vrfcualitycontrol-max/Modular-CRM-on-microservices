@@ -29,8 +29,8 @@ export const authApi = {
 
   logout: () => api.post('/auth/logout').then((r) => r.data),
 
-  refresh: (refreshToken: string) =>
-    api.post<AuthTokens>('/auth/refresh', { refreshToken }).then((r) => r.data),
+  refresh: () =>
+    api.post<{ accessToken: string }>('/auth/refresh').then((r) => r.data),
 
   changePassword: (dto: { currentPassword: string; newPassword: string }) =>
     api.post('/auth/change-password', dto).then((r) => r.data),

@@ -105,7 +105,8 @@ describe('DebtorsPage Component', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /Добавить должника/i })).toBeDefined();
-      expect(screen.getByLabelText(/ФИО/i)).toBeDefined();
+      expect(screen.getByLabelText(/Фамилия/i)).toBeDefined();
+      expect(screen.getByLabelText(/Имя/i)).toBeDefined();
       expect(screen.getByLabelText(/Телефон \*/i)).toBeDefined();
     });
   });

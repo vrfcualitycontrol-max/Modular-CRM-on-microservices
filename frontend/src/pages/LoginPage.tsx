@@ -60,7 +60,7 @@ export default function LoginPage() {
             ?? `${(result.user as unknown as { firstName?: string }).firstName ?? ''} ${(result.user as unknown as { lastName?: string }).lastName ?? ''}`.trim(),
           role: mappedRole,
         };
-        setAuth(user, result.accessToken, result.refreshToken ?? '');
+        setAuth(user, result.accessToken);
         toast.success(`Добро пожаловать, ${user.fullName}!`);
         navigate('/dashboard', { replace: true });
       },

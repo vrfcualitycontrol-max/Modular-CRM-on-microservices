@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
+import { PrivateRoute } from '@/components/shared/PrivateRoute';
 
 // Lazy-loaded pages
 const LoginPage = lazy(() => import('@/pages/LoginPage'));
@@ -69,39 +70,41 @@ export default function App() {
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
           {/* Protected routes within AppShell layout */}
-          <Route element={<AppShell />}>
-            <Route
-              path="/dashboard"
-              element={<Suspense fallback={<PageLoader />}><DashboardPage /></Suspense>}
-            />
-            <Route
-              path="/debtors"
-              element={<Suspense fallback={<PageLoader />}><DebtorsPage /></Suspense>}
-            />
-            <Route
-              path="/debtors/:id"
-              element={<Suspense fallback={<PageLoader />}><DebtorDetailPage /></Suspense>}
-            />
-            <Route
-              path="/contracts"
-              element={<Suspense fallback={<PageLoader />}><ContractsPage /></Suspense>}
-            />
-            <Route
-              path="/pipeline"
-              element={<Suspense fallback={<PageLoader />}><PipelinePage /></Suspense>}
-            />
-            <Route
-              path="/tasks"
-              element={<Suspense fallback={<PageLoader />}><TasksPage /></Suspense>}
-            />
-            <Route
-              path="/analytics"
-              element={<Suspense fallback={<PageLoader />}><AnalyticsPage /></Suspense>}
-            />
-            <Route
-              path="/settings"
-              element={<Suspense fallback={<PageLoader />}><SettingsPage /></Suspense>}
-            />
+          <Route element={<PrivateRoute />}>
+            <Route element={<AppShell />}>
+              <Route
+                path="/dashboard"
+                element={<Suspense fallback={<PageLoader />}><DashboardPage /></Suspense>}
+              />
+              <Route
+                path="/debtors"
+                element={<Suspense fallback={<PageLoader />}><DebtorsPage /></Suspense>}
+              />
+              <Route
+                path="/debtors/:id"
+                element={<Suspense fallback={<PageLoader />}><DebtorDetailPage /></Suspense>}
+              />
+              <Route
+                path="/contracts"
+                element={<Suspense fallback={<PageLoader />}><ContractsPage /></Suspense>}
+              />
+              <Route
+                path="/pipeline"
+                element={<Suspense fallback={<PageLoader />}><PipelinePage /></Suspense>}
+              />
+              <Route
+                path="/tasks"
+                element={<Suspense fallback={<PageLoader />}><TasksPage /></Suspense>}
+              />
+              <Route
+                path="/analytics"
+                element={<Suspense fallback={<PageLoader />}><AnalyticsPage /></Suspense>}
+              />
+              <Route
+                path="/settings"
+                element={<Suspense fallback={<PageLoader />}><SettingsPage /></Suspense>}
+              />
+            </Route>
           </Route>
 
           {/* 404 */}

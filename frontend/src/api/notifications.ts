@@ -16,6 +16,12 @@ export const notificationsApi = {
 
   getUnreadCount: () =>
     api.get<{ count: number }>('/notifications/unread-count').then((r) => r.data),
+
+  getSettings: () =>
+    api.get<{ emailEnabled: boolean; taskReminders: boolean; ptpReminders: boolean }>('/notifications/settings').then((r) => r.data),
+
+  updateSettings: (dto: { emailEnabled?: boolean; taskReminders?: boolean; ptpReminders?: boolean }) =>
+    api.patch('/notifications/settings', dto).then((r) => r.data),
 };
 
 export const useNotifications = (params?: { page?: number; limit?: number; isRead?: boolean }) =>
@@ -49,6 +55,22 @@ export const useMarkAllRead = () => {
     mutationFn: notificationsApi.markAllRead,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+};
+
+export const useNotificationSettings = () =>
+  useQuery({
+    queryKey: ['notifications', 'settings'],
+    queryFn: notificationsApi.getSettings,
+  });
+
+export const useUpdateNotificationSettings = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: notificationsApi.updateSettings,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['notifications', 'settings'] });
     },
   });
 };

@@ -90,9 +90,9 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
 }
 
 export default function DashboardPage() {
-  const { data: kpi, isLoading: kpiLoading, refetch } = useKpiDashboard();
-  const { data: chartData, isLoading: chartLoading } = useCollectionChart({ period: 'month' });
-  const { data: stageData } = useStageDistribution();
+  const { data: kpi, isLoading: kpiLoading, isError: kpiError, refetch } = useKpiDashboard();
+  const { data: chartData, isLoading: chartLoading, isError: chartError } = useCollectionChart({ period: 'month' });
+  const { data: stageData, isLoading: stageLoading, isError: stageError } = useStageDistribution();
 
   const collectionDelta = kpi
     ? ((kpi.collectedThisMonth - kpi.collectedLastMonth) / (kpi.collectedLastMonth || 1)) * 100
@@ -100,6 +100,15 @@ export default function DashboardPage() {
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
+      {/* Error Alert */}
+      {(kpiError || chartError || stageError) && (
+        <div className="p-4 bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 rounded-xl text-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <p>Не удалось загрузить некоторые виджеты дашборда. Проверьте соединение с сервером.</p>
+          <Button variant="outline" size="sm" onClick={() => void refetch()} className="border-red-500/30 text-red-600 hover:bg-red-500/20 shrink-0">
+            Обновить
+          </Button>
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -231,7 +240,9 @@ export default function DashboardPage() {
             <CardTitle className="text-base">Распределение по этапам</CardTitle>
           </CardHeader>
           <CardContent>
-            {stageData && stageData.length > 0 ? (
+            {stageLoading ? (
+              <Skeleton className="h-56 w-full" />
+            ) : stageData && stageData.length > 0 ? (
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={stageData} layout="vertical" margin={{ top: 0, right: 4, bottom: 0, left: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />

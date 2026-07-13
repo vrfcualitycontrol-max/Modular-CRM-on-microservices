@@ -240,8 +240,13 @@ export class DebtorsService {
       this.prisma.contract.count({ where }),
     ]);
 
+    const mappedData = data.map(c => ({
+      ...c,
+      status: c.status.toLowerCase(),
+    }));
+
     return {
-      data,
+      data: mappedData,
       total,
       page,
       limit,
@@ -280,7 +285,7 @@ export class DebtorsService {
     const contract = await this.prisma.contract.create({
       data: {
         ...createContractDto,
-        status: (createContractDto.status || 'NEW').toUpperCase(),
+        status: (((createContractDto as any).status || 'NEW') as string).toUpperCase() as any,
         remainingAmount: createContractDto.totalAmount, // По умолчанию остаток равен сумме долга
       },
     });
