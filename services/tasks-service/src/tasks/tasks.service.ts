@@ -4,6 +4,7 @@ import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { ClientProxy } from '@nestjs/microservices';
+import { TaskStatus, TaskPriority, TaskType } from '@prisma/client';
 
 @Injectable()
 export class TasksService {
@@ -14,15 +15,19 @@ export class TasksService {
 
   // ─── TASKS CRUD ─────────────────────────────────────────────────────────────
   async createTask(createTaskDto: CreateTaskDto, userId?: string) {
-    const type = (createTaskDto.type || 'CALL').toUpperCase() as any;
+    const type = (createTaskDto.type || 'CALL').toUpperCase() as TaskType;
     const createdById = userId || createTaskDto.createdById || 'system';
+    const status = (createTaskDto.status || 'PENDING').toUpperCase() as TaskStatus;
+    const priority = (createTaskDto.priority || 'MEDIUM').toUpperCase() as TaskPriority;
 
-    const { type: _, createdById: __, ...rest } = createTaskDto;
+    const { type: _, createdById: __, status: ___, priority: ____, ...rest } = createTaskDto;
 
     return this.prisma.task.create({
       data: {
         ...rest,
         type,
+        status,
+        priority,
         createdById,
         dueDate: createTaskDto.dueDate ? new Date(createTaskDto.dueDate) : null,
       },
@@ -76,10 +81,14 @@ export class TasksService {
 
   async updateTask(id: string, updateTaskDto: UpdateTaskDto) {
     await this.findOneTask(id);
+    const { type, status, priority, ...rest } = updateTaskDto;
     return this.prisma.task.update({
       where: { id },
       data: {
-        ...updateTaskDto,
+        ...rest,
+        type: type ? (type.toUpperCase() as TaskType) : undefined,
+        status: status ? (status.toUpperCase() as TaskStatus) : undefined,
+        priority: priority ? (priority.toUpperCase() as TaskPriority) : undefined,
         dueDate: updateTaskDto.dueDate ? new Date(updateTaskDto.dueDate) : undefined,
       },
     });
@@ -97,7 +106,7 @@ export class TasksService {
     return this.prisma.task.update({
       where: { id },
       data: {
-        status: 'COMPLETED',
+        status: 'COMPLETED' as TaskStatus,
         completedAt: new Date(),
       },
     });
@@ -112,12 +121,16 @@ export class TasksService {
 
   async bulkCreateTasks(dto: { tasks: CreateTaskDto[] }, userId?: string) {
     const data = dto.tasks.map((taskDto) => {
-      const type = (taskDto.type || 'CALL').toUpperCase() as any;
+      const type = (taskDto.type || 'CALL').toUpperCase() as TaskType;
       const createdById = userId || taskDto.createdById || 'system';
-      const { type: _, createdById: __, ...rest } = taskDto;
+      const status = (taskDto.status || 'PENDING').toUpperCase() as TaskStatus;
+      const priority = (taskDto.priority || 'MEDIUM').toUpperCase() as TaskPriority;
+      const { type: _, createdById: __, status: ___, priority: ____, ...rest } = taskDto;
       return {
         ...rest,
         type,
+        status,
+        priority,
         createdById,
         dueDate: taskDto.dueDate ? new Date(taskDto.dueDate) : null,
       };

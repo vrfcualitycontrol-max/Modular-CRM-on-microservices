@@ -1,0 +1,310 @@
+# ═══════════════════════════════════════════════════════════════
+# Soft Collection CRM — Production Docker Compose
+# Запуск: docker compose -f docker-compose.prod.yml up -d
+# Остановка: docker compose -f docker-compose.prod.yml down
+# ═══════════════════════════════════════════════════════════════
+
+networks:
+  crm-network:
+    driver: bridge
+
+volumes:
+  pgdata_prod:
+    name: crm-pgdata-prod
+  redisdata_prod:
+    name: crm-redisdata-prod
+  natsdata_prod:
+    name: crm-natsdata-prod
+
+services:
+
+  # ─────────────────────────────────────────────
+  # ИНФРАСТРУКТУРА
+  # ─────────────────────────────────────────────
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: crm-postgres-prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: crm_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-crm_password_prod_change_me}
+      POSTGRES_DB: soft_collection_crm
+    volumes:
+      - pgdata_prod:/var/lib/postgresql/data
+      - ./infra/init-schemas.sql:/docker-entrypoint-initdb.d/01-init-schemas.sql:ro
+      - ./infra/init-analytics-ro.sql:/docker-entrypoint-initdb.d/02-init-analytics-ro.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm_user -d soft_collection_crm"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - crm-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: crm-redis-prod
+    restart: unless-stopped
+    volumes:
+      - redisdata_prod:/data
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - crm-network
+
+  nats:
+    image: nats:2.10-alpine
+    container_name: crm-nats-prod
+    restart: unless-stopped
+    command: ["--jetstream", "--store_dir=/data", "--name", "crm-nats-prod"]
+    volumes:
+      - natsdata_prod:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8222/healthz || exit 0"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - crm-network
+
+  # ─────────────────────────────────────────────
+  # МИКРОСЕРВИСЫ
+  # ─────────────────────────────────────────────
+
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    container_name: crm-auth-prod
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://crm_user:${POSTGRES_PASSWORD:-crm_password_prod_change_me}@postgres:5432/soft_collection_crm?schema=auth"
+      REDIS_URL: "redis://redis:6379"
+      NATS_URL: "nats://nats:4222"
+      JWT_SECRET: "${JWT_SECRET:-production_jwt_secret_must_be_strong_and_unique_32_chars}"
+      JWT_EXPIRES_IN: "15m"
+      JWT_REFRESH_EXPIRES_IN: "7d"
+      PORT: "3001"
+      NODE_ENV: "production"
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASS: "${SMTP_PASS:-}"
+      SMTP_FROM: "${SMTP_FROM:-noreply@crm.local}"
+      FRONTEND_URL: "${FRONTEND_URL:-https://crm.local}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks:
+      - crm-network
+
+  users-service:
+    build:
+      context: ./services/users-service
+      dockerfile: Dockerfile
+    container_name: crm-users-prod
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://crm_user:${POSTGRES_PASSWORD:-crm_password_prod_change_me}@postgres:5432/soft_collection_crm?schema=auth"
+      NATS_URL: "nats://nats:4222"
+      JWT_SECRET: "${JWT_SECRET:-production_jwt_secret_must_be_strong_and_unique_32_chars}"
+      PORT: "3002"
+      NODE_ENV: "production"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks:
+      - crm-network
+
+  debtors-service:
+    build:
+      context: ./services/debtors-service
+      dockerfile: Dockerfile
+    container_name: crm-debtors-prod
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://crm_user:${POSTGRES_PASSWORD:-crm_password_prod_change_me}@postgres:5432/soft_collection_crm?schema=debtors"
+      NATS_URL: "nats://nats:4222"
+      PORT: "3003"
+      NODE_ENV: "production"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks:
+      - crm-network
+
+  pipeline-service:
+    build:
+      context: ./services/pipeline-service
+      dockerfile: Dockerfile
+    container_name: crm-pipeline-prod
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://crm_user:${POSTGRES_PASSWORD:-crm_password_prod_change_me}@postgres:5432/soft_collection_crm?schema=pipeline"
+      NATS_URL: "nats://nats:4222"
+      PORT: "3004"
+      NODE_ENV: "production"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks:
+      - crm-network
+
+  tasks-service:
+    build:
+      context: ./services/tasks-service
+      dockerfile: Dockerfile
+    container_name: crm-tasks-prod
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://crm_user:${POSTGRES_PASSWORD:-crm_password_prod_change_me}@postgres:5432/soft_collection_crm?schema=tasks"
+      NATS_URL: "nats://nats:4222"
+      PORT: "3005"
+      NODE_ENV: "production"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks:
+      - crm-network
+
+  interactions-service:
+    build:
+      context: ./services/interactions-service
+      dockerfile: Dockerfile
+    container_name: crm-interactions-prod
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://crm_user:${POSTGRES_PASSWORD:-crm_password_prod_change_me}@postgres:5432/soft_collection_crm?schema=interactions"
+      NATS_URL: "nats://nats:4222"
+      PORT: "3006"
+      NODE_ENV: "production"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks:
+      - crm-network
+
+  ptp-service:
+    build:
+      context: ./services/ptp-service
+      dockerfile: Dockerfile
+    container_name: crm-ptp-prod
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://crm_user:${POSTGRES_PASSWORD:-crm_password_prod_change_me}@postgres:5432/soft_collection_crm?schema=ptp"
+      NATS_URL: "nats://nats:4222"
+      PORT: "3007"
+      NODE_ENV: "production"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks:
+      - crm-network
+
+  analytics-service:
+    build:
+      context: ./services/analytics-service
+      dockerfile: Dockerfile
+    container_name: crm-analytics-prod
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://crm_analytics_ro:analytics_readonly_pass@postgres:5432/soft_collection_crm"
+      PORT: "3008"
+      NODE_ENV: "production"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - crm-network
+
+  notifications-service:
+    build:
+      context: ./services/notifications-service
+      dockerfile: Dockerfile
+    container_name: crm-notifications-prod
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://crm_user:${POSTGRES_PASSWORD:-crm_password_prod_change_me}@postgres:5432/soft_collection_crm?schema=notifications"
+      REDIS_URL: "redis://redis:6379"
+      NATS_URL: "nats://nats:4222"
+      JWT_SECRET: "${JWT_SECRET:-production_jwt_secret_must_be_strong_and_unique_32_chars}"
+      PORT: "3009"
+      NODE_ENV: "production"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-*}"
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASS: "${SMTP_PASS:-}"
+      SMTP_FROM: "${SMTP_FROM:-noreply@crm.local}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks:
+      - crm-network
+
+  # ─────────────────────────────────────────────
+  # ФРОНТЕНД (Production Build с Nginx)
+  # ─────────────────────────────────────────────
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: crm-frontend-prod
+    restart: unless-stopped
+    networks:
+      - crm-network
+
+  # ─────────────────────────────────────────────
+  # API GATEWAY (Nginx с поддержкой SSL)
+  # ─────────────────────────────────────────────
+
+  api-gateway:
+    image: nginx:1.27-alpine
+    container_name: crm-gateway-prod
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./infra/nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      - auth-service
+      - users-service
+      - debtors-service
+      - pipeline-service
+      - tasks-service
+      - interactions-service
+      - ptp-service
+      - analytics-service
+      - notifications-service
+      - frontend
+    networks:
+      - crm-network

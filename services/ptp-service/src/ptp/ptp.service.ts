@@ -4,6 +4,7 @@ import { CreatePtpDto } from './dto/create-ptp.dto';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ClientProxy } from '@nestjs/microservices';
 import * as XLSX from 'xlsx';
+import { PTPStatus, PaymentSource } from '@prisma/client';
 
 @Injectable()
 export class PtpService {
@@ -76,7 +77,7 @@ export class PtpService {
     await this.findOnePtp(id);
     return this.prisma.pTP.update({
       where: { id },
-      data: { status: 'FULFILLED' },
+      data: { status: 'FULFILLED' as PTPStatus },
     });
   }
 
@@ -84,7 +85,7 @@ export class PtpService {
     await this.findOnePtp(id);
     return this.prisma.pTP.update({
       where: { id },
-      data: { status: 'BROKEN' },
+      data: { status: 'BROKEN' as PTPStatus },
     });
   }
 
@@ -95,7 +96,7 @@ export class PtpService {
 
     return this.prisma.pTP.findMany({
       where: {
-        status: 'PENDING',
+        status: 'PENDING' as PTPStatus,
         promisedDate: {
           gte: today,
           lte: nextWeek,
@@ -177,7 +178,7 @@ export class PtpService {
           paymentDate: createPaymentDto.paymentDate
             ? new Date(createPaymentDto.paymentDate)
             : new Date(),
-          paymentSource: createPaymentDto.paymentSource || 'BANK',
+          paymentSource: (createPaymentDto.paymentSource || 'BANK') as PaymentSource,
           externalId: createPaymentDto.externalId || null,
         },
       });
@@ -188,7 +189,7 @@ export class PtpService {
         const activePtp = await tx.pTP.findFirst({
           where: {
             contractId: createPaymentDto.contractId,
-            status: 'PENDING',
+            status: 'PENDING' as PTPStatus,
           },
           orderBy: { promisedDate: 'asc' },
         });
@@ -213,7 +214,7 @@ export class PtpService {
           });
           const totalPaid = ptpPayments.reduce((sum, curr) => sum + curr.amount, 0);
 
-          const newStatus = totalPaid >= ptp.promisedAmount ? 'FULFILLED' : 'PARTIAL';
+          const newStatus = (totalPaid >= ptp.promisedAmount ? 'FULFILLED' : 'PARTIAL') as PTPStatus;
           await tx.pTP.update({
             where: { id: targetPtpId },
             data: { status: newStatus },
@@ -297,7 +298,7 @@ export class PtpService {
       // Ищем PTP, у которых promisedDate меньше текущей даты, и статус PENDING или PARTIAL
       const brokenPtps = await this.prisma.pTP.findMany({
         where: {
-          status: { in: ['PENDING', 'PARTIAL'] },
+          status: { in: ['PENDING' as PTPStatus, 'PARTIAL' as PTPStatus] },
           promisedDate: { lt: new Date() },
         },
       });
@@ -308,7 +309,7 @@ export class PtpService {
       for (const ptp of brokenPtps) {
         const updated = await this.prisma.pTP.update({
           where: { id: ptp.id },
-          data: { status: 'BROKEN' },
+          data: { status: 'BROKEN' as PTPStatus },
         });
 
         // Отправка NATS события ptp.broken

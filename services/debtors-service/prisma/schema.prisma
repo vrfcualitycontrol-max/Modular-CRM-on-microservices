@@ -27,6 +27,8 @@ model Debtor {
   contracts           Contract[]
   history             DebtorHistory[]
 
+  @@index([phone])
+  @@index([lastName, firstName])
   @@map("debtors")
 }
 
@@ -44,6 +46,7 @@ model Contract {
   debtor          Debtor          @relation(fields: [debtorId], references: [id], onDelete: Cascade)
   history         DebtorHistory[]
 
+  @@index([contractNumber])
   @@map("contracts")
 }
 

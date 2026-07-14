@@ -1,0 +1,123 @@
+name: CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  test:
+    name: Build & Test Services
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: crm_user
+          POSTGRES_PASSWORD: crm_password_dev
+          POSTGRES_DB: soft_collection_crm
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      nats:
+        image: nats:2.10-alpine
+        ports:
+          - 4222:4222
+          - 8222:8222
+        options: >-
+          --health-cmd "wget -q --spider http://localhost:8222/healthz || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # 1. Test frontend
+      - name: Test Frontend
+        run: |
+          cd frontend
+          npm install --legacy-peer-deps
+          npm run build
+          npm run test -- --run
+
+      # 2. Test Backend - Debtors Service
+      - name: Test Debtors Service
+        env:
+          DATABASE_URL: "postgresql://crm_user:crm_password_dev@localhost:5432/soft_collection_crm?schema=debtors"
+        run: |
+          cd services/debtors-service
+          npm install
+          npx prisma db push --accept-data-loss
+          npm run build
+          npm run test -- --run
+
+      # 3. Test Backend - PTP Service
+      - name: Test PTP Service
+        env:
+          DATABASE_URL: "postgresql://crm_user:crm_password_dev@localhost:5432/soft_collection_crm?schema=ptp"
+        run: |
+          cd services/ptp-service
+          npm install
+          npx prisma db push --accept-data-loss
+          npm run build
+          npm run test -- --run
+
+      # 4. Test Backend - Tasks Service
+      - name: Test Tasks Service
+        env:
+          DATABASE_URL: "postgresql://crm_user:crm_password_dev@localhost:5432/soft_collection_crm?schema=tasks"
+        run: |
+          cd services/tasks-service
+          npm install
+          npx prisma db push --accept-data-loss
+          npm run build
+
+  deploy:
+    name: Deploy to Production
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup SSH Key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts
+        if: "${{ secrets.SSH_PRIVATE_KEY != '' }}"
+
+      - name: Deploy via SSH
+        run: |
+          ssh ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} "
+            cd /opt/soft-collection-crm &&
+            git pull origin main &&
+            docker compose -f docker-compose.prod.yml build &&
+            docker compose -f docker-compose.prod.yml up -d
+          "
+        if: "${{ secrets.SSH_PRIVATE_KEY != '' }}"

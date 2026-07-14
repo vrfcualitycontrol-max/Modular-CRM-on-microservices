@@ -17,13 +17,26 @@ enum TaskType {
   OTHER
 }
 
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  OVERDUE
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
 model Task {
   id           String        @id @default(uuid())
   title        String        @map("title")
   description  String?       @map("description")
   type         TaskType      @default(CALL) @map("type")
-  status       String        @default("PENDING") @map("status") // PENDING, IN_PROGRESS, COMPLETED, OVERDUE
-  priority     String        @default("MEDIUM") @map("priority") // LOW, MEDIUM, HIGH
+  status       TaskStatus    @default(PENDING) @map("status")
+  priority     TaskPriority  @default(MEDIUM) @map("priority")
   dueDate      DateTime?     @map("due_date")
   assignedToId String?       @map("assigned_to_id")
   debtorId     String?       @map("debtor_id")

@@ -8,13 +8,27 @@ generator client {
   binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
 }
 
+enum PTPStatus {
+  PENDING
+  FULFILLED
+  PARTIAL
+  BROKEN
+}
+
+enum PaymentSource {
+  BANK
+  TERMINAL
+  OFFICE
+  SYSTEM
+}
+
 model PTP {
   id             String    @id @default(uuid())
   debtorId       String    @map("debtor_id")
   contractId     String    @map("contract_id")
   promisedAmount Float     @map("promised_amount")
   promisedDate   DateTime  @map("promised_date")
-  status         String    @default("PENDING") @map("status") // PENDING, FULFILLED, PARTIAL, BROKEN
+  status         PTPStatus @default(PENDING) @map("status")
   createdById    String    @map("created_by_id")
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
@@ -24,15 +38,15 @@ model PTP {
 }
 
 model Payment {
-  id            String   @id @default(uuid())
-  contractId    String   @map("contract_id")
-  ptpId         String?  @map("ptp_id")
-  amount        Float    @map("amount")
-  paymentDate   DateTime @default(now()) @map("payment_date")
-  paymentSource String   @map("payment_source") // BANK, TERMINAL, OFFICE, SYSTEM
-  externalId    String?  @unique @map("external_id") // to avoid double post
-  createdAt     DateTime @default(now()) @map("created_at")
-  ptp           PTP?     @relation(fields: [ptpId], references: [id], onDelete: SetNull)
+  id            String        @id @default(uuid())
+  contractId    String        @map("contract_id")
+  ptpId         String?       @map("ptp_id")
+  amount        Float         @map("amount")
+  paymentDate   DateTime      @default(now()) @map("payment_date")
+  paymentSource PaymentSource @map("payment_source")
+  externalId    String?       @unique @map("external_id") // to avoid double post
+  createdAt     DateTime      @default(now()) @map("created_at")
+  ptp           PTP?          @relation(fields: [ptpId], references: [id], onDelete: SetNull)
 
   @@map("payments")
 }

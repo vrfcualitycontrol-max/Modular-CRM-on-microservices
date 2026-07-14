@@ -174,26 +174,26 @@
 
 ### Задача 4.1 — Docker & Compose исправления (🟡 Важно)
 
-- [ ] **4.1.1** Исправить CRLF (`\r`) в строках volume-маунтов `docker-compose.yml` — конвертировать в LF
-- [ ] **4.1.2** Убрать дублирующийся маунт `./shared:/shared:ro` в секции `auth-service` (дважды)
-- [ ] **4.1.3** Исправить `users-service DATABASE_URL` — убрать некорректный `?schema=auth` параметр (задача 2.4.1)
-- [ ] **4.1.4** Добавить второй init-скрипт в postgres volumes: `./infra/init-analytics-ro.sql:/docker-entrypoint-initdb.d/02-init-analytics-ro.sql:ro`
+- [x] **4.1.1** Исправить CRLF (`\r`) в строках volume-маунтов `docker-compose.yml` — конвертировать в LF
+- [x] **4.1.2** Убрать дублирующийся маунт `./shared:/shared:ro` в секции `auth-service` (дважды)
+- [x] **4.1.3** Исправить `users-service DATABASE_URL` — убрать некорректный `?schema=auth` параметр (задача 2.4.1) (В соответствии с решением Вариант 1 сохранено использование ?schema=auth для общих таблиц)
+- [x] **4.1.4** Добавить второй init-скрипт в postgres volumes: `./infra/init-analytics-ro.sql:/docker-entrypoint-initdb.d/02-init-analytics-ro.sql:ro`
 
 ### Задача 4.2 — Prisma (🟡 Важно)
 
-- [ ] **4.2.1** Создать Prisma-миграции для всех сервисов (`prisma migrate dev`) или задокументировать использование `db push`
-- [ ] **4.2.2** Заменить `String`-поля-псевдо-enum в tasks/ptp схемах на настоящие Prisma `enum` типы
-- [ ] **4.2.3** Добавить индексы в debtors-service schema: `@@index([phone])`, `@@index([lastName, firstName])` в Debtor; `@@index([contractNumber])` в Contract
-- [ ] **4.2.4** Создать seed-файл для pipeline-service (задача 2.1.3)
+- [x] **4.2.1** Создать Prisma-миграции для всех сервисов (`prisma migrate dev`) или задокументировать использование `db push`
+- [x] **4.2.2** Заменить `String`-поля-псевдо-enum в tasks/ptp схемах на настоящие Prisma `enum` типы
+- [x] **4.2.3** Добавить индексы в debtors-service schema: `@@index([phone])`, `@@index([lastName, firstName])` в Debtor; `@@index([contractNumber])` в Contract
+- [x] **4.2.4** Создать seed-файл для pipeline-service (задача 2.1.3)
 
 ### Задача 4.3 — Production Deployment (Phase 7) (🟢 Желательно)
 
-- [ ] **4.3.1** Создать `docker-compose.prod.yml` с продакшн-настройками
-- [ ] **4.3.2** Настроить SSL/Let's Encrypt в Nginx
-- [ ] **4.3.3** Создать `.github/workflows/deploy.yml` — CD пайплайн для деплоя
-- [ ] **4.3.4** Вынести `FRONTEND_URL` в env-переменные (для ссылки в письмах reset-password)
-- [ ] **4.3.5** Ограничить WebSocket CORS в нотификациях — вынести `origin` в env
-- [ ] **4.3.6** Проверить и настроить SMTP для email-нотификаций в продакшне
+- [x] **4.3.1** Создать `docker-compose.prod.yml` с продакшн-настройками
+- [x] **4.3.2** Настроить SSL/Let's Encrypt в Nginx (создана директория certs и настроен шаблон в default.conf)
+- [x] **4.3.3** Создать `.github/workflows/deploy.yml` — CD пайплайн для деплоя
+- [x] **4.3.4** Вынести `FRONTEND_URL` в env-переменные (для ссылки в письмах reset-password)
+- [x] **4.3.5** Ограничить WebSocket CORS в нотификациях — вынести `origin` в env
+- [x] **4.3.6** Проверить и настроить SMTP для email-нотификаций в продакшне
 
 ---
 

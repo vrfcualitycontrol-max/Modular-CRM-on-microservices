@@ -37,6 +37,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/init-schemas.sql:/docker-entrypoint-initdb.d/01-init-schemas.sql:ro
+      - ./infra/init-analytics-ro.sql:/docker-entrypoint-initdb.d/02-init-analytics-ro.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U crm_user -d soft_collection_crm"]
       interval: 5s
@@ -107,6 +108,7 @@ services:
       SMTP_USER: "${SMTP_USER:-}"
       SMTP_PASS: "${SMTP_PASS:-}"
       SMTP_FROM: "${SMTP_FROM:-noreply@crm.local}"
+      FRONTEND_URL: "${FRONTEND_URL:-http://localhost:8080}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -120,7 +122,6 @@ services:
       - ./shared:/shared:ro
       - ./.eslintrc.cjs:/app/.eslintrc.cjs:ro
       - ./.prettierrc:/app/.prettierrc:ro
-      - ./shared:/shared:ro
     networks:
       - crm-network
 
@@ -345,6 +346,7 @@ services:
       JWT_SECRET: "${JWT_SECRET:-dev_jwt_secret_change_in_production_min_32_chars}"
       PORT: "3009"
       NODE_ENV: "development"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-*}"
       SMTP_HOST: "${SMTP_HOST:-}"
       SMTP_PORT: "${SMTP_PORT:-587}"
       SMTP_USER: "${SMTP_USER:-}"

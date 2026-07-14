@@ -30,6 +30,7 @@ describe('PtpService', () => {
         }
         return Promise.all(cb);
       }),
+      $queryRawUnsafe: jest.fn().mockResolvedValue([{ firstName: 'System', lastName: 'Admin' }]),
     };
 
     const mockNats = {
@@ -75,7 +76,7 @@ describe('PtpService', () => {
 
       expect(prisma.pTP.create).toHaveBeenCalled();
       expect(result.id).toBe('ptp-1');
-      expect(result.status).toBe('PENDING');
+      expect(result.status).toBe('pending');
     });
   });
 
