@@ -193,4 +193,49 @@ describe('AuthService', () => {
       await expect(service.register(registerDto)).rejects.toThrow(ConflictException);
     });
   });
+
+  describe('forgotPassword', () => {
+    it('should send reset password email if user exists and is active', async () => {
+      const user = {
+        id: 'usr-1',
+        email: 'test@crm.local',
+        isActive: true,
+      };
+      prisma.user.findUnique.mockResolvedValue(user);
+      jwtService.sign.mockReturnValue('mockResetToken');
+
+      const result = await service.forgotPassword('test@crm.local');
+
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { email: 'test@crm.local' } });
+      expect(jwtService.sign).toHaveBeenCalled();
+      expect(result.message).toBe('Инструкции отправлены на email');
+    });
+
+    it('should return safe message if user does not exist', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+
+      const result = await service.forgotPassword('nonexistent@crm.local');
+
+      expect(result.message).toContain('Если email зарегистрирован');
+    });
+  });
+
+  describe('resetPassword', () => {
+    it('should reset password with valid token', async () => {
+      const user = {
+        id: 'usr-1',
+        email: 'test@crm.local',
+        isActive: true,
+      };
+      jwtService.verify.mockReturnValue({ sub: 'usr-1', purpose: 'password_reset' });
+      prisma.user.findUnique.mockResolvedValue(user);
+      prisma.user.update.mockResolvedValue({ ...user, passwordHash: 'new_hash' });
+
+      const result = await service.resetPassword('valid_token', 'NewPassword123!');
+
+      expect(jwtService.verify).toHaveBeenCalledWith('valid_token');
+      expect(prisma.user.update).toHaveBeenCalled();
+      expect(result.message).toBe('Пароль успешно изменен');
+    });
+  });
 });

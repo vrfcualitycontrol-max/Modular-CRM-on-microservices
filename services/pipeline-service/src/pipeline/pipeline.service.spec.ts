@@ -15,6 +15,7 @@ describe('PipelineService', () => {
         findMany: jest.fn(),
         create: jest.fn(),
         findUnique: jest.fn(),
+        update: jest.fn(),
       },
       contractPipeline: {
         findMany: jest.fn(),
@@ -96,6 +97,38 @@ describe('PipelineService', () => {
       expect(prisma.contractPipeline.upsert).toHaveBeenCalled();
       expect(natsClient.emit).toHaveBeenCalledWith('pipeline.moved', expect.any(Object));
       expect(result.stageId).toBe('st-2');
+    });
+  });
+
+  describe('createStage', () => {
+    it('should create a pipeline stage', async () => {
+      const mockStage = { id: 'st-new', name: 'Negotiation', order: 3, color: '#f00' };
+      prisma.pipelineStage.create.mockResolvedValue(mockStage);
+
+      const result = await service.createStage({
+        name: 'Negotiation',
+        order: 3,
+        color: '#f00',
+      });
+
+      expect(prisma.pipelineStage.create).toHaveBeenCalled();
+      expect(result.name).toBe('Negotiation');
+    });
+  });
+
+  describe('updateStage', () => {
+    it('should update a pipeline stage', async () => {
+      const mockStage = { id: 'st-1', name: 'Negotiation', order: 3, color: '#f00' };
+      prisma.pipelineStage.findUnique.mockResolvedValue(mockStage);
+      prisma.pipelineStage.update.mockResolvedValue({
+        ...mockStage,
+        name: 'Negotiation Updated',
+      });
+
+      const result = await service.updateStage('st-1', { name: 'Negotiation Updated' });
+
+      expect(prisma.pipelineStage.update).toHaveBeenCalled();
+      expect(result.name).toBe('Negotiation Updated');
     });
   });
 });

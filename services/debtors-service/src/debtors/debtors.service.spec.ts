@@ -9,8 +9,23 @@ describe('DebtorsService', () => {
   let prisma: any;
   let natsClient: jest.Mocked<ClientProxy>;
 
+  const mockDebtor = { id: 'd-1', firstName: 'John', lastName: 'Doe', phone: '123', deletedAt: null };
+  const mockContract = {
+    id: 'c-1',
+    contractNumber: '111-222',
+    debtorId: 'd-1',
+    totalAmount: 100000,
+    remainingAmount: 80000,
+    status: 'ACTIVE',
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
+  let mockPrisma: any;
+  let mockNats: any;
+
   beforeEach(async () => {
-    const mockPrisma = {
+    mockPrisma = {
       debtor: {
         findMany: jest.fn(),
         count: jest.fn(),
@@ -18,8 +33,17 @@ describe('DebtorsService', () => {
         create: jest.fn(),
         update: jest.fn(),
       },
+      contract: {
+        findMany: jest.fn(),
+        findFirst: jest.fn(),
+        findUnique: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        count: jest.fn(),
+      },
       debtorHistory: {
         createMany: jest.fn(),
+        create: jest.fn(),
       },
       $transaction: jest.fn(async (cb) => {
         if (typeof cb === 'function') {
@@ -29,7 +53,7 @@ describe('DebtorsService', () => {
       }),
     };
 
-    const mockNats = {
+    mockNats = {
       emit: jest.fn(),
     };
 
@@ -46,14 +70,17 @@ describe('DebtorsService', () => {
     natsClient = module.get('NATS_SERVICE');
   });
 
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
 
   describe('findAllDebtors', () => {
     it('should return paginated list of debtors', async () => {
-      const mockDebtors = [{ id: 'd-1', firstName: 'John', lastName: 'Doe', phone: '123' }];
-      prisma.debtor.findMany.mockResolvedValue(mockDebtors as any);
+      prisma.debtor.findMany.mockResolvedValue([mockDebtor] as any);
       prisma.debtor.count.mockResolvedValue(1);
 
       const result = await service.findAllDebtors({ page: 1, pageSize: 10 });
@@ -66,16 +93,15 @@ describe('DebtorsService', () => {
           phone: '123',
           fullName: 'Doe John',
           contracts: [],
+          deletedAt: null,
         },
       ]);
       expect(result.meta.total).toBe(1);
-      expect(prisma.debtor.findMany).toHaveBeenCalled();
     });
   });
 
   describe('findOneDebtor', () => {
     it('should return debtor if found and not deleted', async () => {
-      const mockDebtor = { id: 'd-1', firstName: 'John', lastName: 'Doe', deletedAt: null };
       prisma.debtor.findFirst.mockResolvedValue(mockDebtor as any);
 
       const result = await service.findOneDebtor('d-1');
@@ -98,13 +124,11 @@ describe('DebtorsService', () => {
         lastName: 'Doe',
         phone: '123456789',
       };
-      const mockCreated = {
+      prisma.debtor.create.mockResolvedValue({
         id: 'd-new',
         ...createDto,
         createdAt: new Date(),
-      };
-
-      prisma.debtor.create.mockResolvedValue(mockCreated as any);
+      } as any);
 
       const result = await service.createDebtor(createDto, 'usr-admin');
 
@@ -116,7 +140,6 @@ describe('DebtorsService', () => {
 
   describe('softDeleteDebtor', () => {
     it('should mark deletedAt field', async () => {
-      const mockDebtor = { id: 'd-1', firstName: 'John', lastName: 'Doe', deletedAt: null };
       prisma.debtor.findFirst.mockResolvedValue(mockDebtor as any);
       prisma.debtor.update.mockResolvedValue({ ...mockDebtor, deletedAt: new Date() } as any);
 
@@ -126,6 +149,41 @@ describe('DebtorsService', () => {
         where: { id: 'd-1' },
         data: { deletedAt: expect.any(Date) },
       });
+    });
+  });
+
+  describe('createContract', () => {
+    it('should create a contract and emit NATS event', async () => {
+      prisma.debtor.findFirst.mockResolvedValue(mockDebtor);
+      prisma.contract.findUnique.mockResolvedValue(null);
+      prisma.contract.create.mockResolvedValue(mockContract);
+
+      const result = await service.createContract({
+        contractNumber: '111-222',
+        debtorId: 'd-1',
+        totalAmount: 100000,
+      });
+
+      expect(prisma.contract.create).toHaveBeenCalled();
+      expect(natsClient.emit).toHaveBeenCalledWith('contract.created', expect.any(Object));
+      expect(result.id).toBe(mockContract.id);
+    });
+  });
+
+  describe('updateContract', () => {
+    it('should update a contract and log status change to debtorHistory', async () => {
+      prisma.contract.findUnique.mockResolvedValue(mockContract);
+      prisma.contract.update.mockResolvedValue({
+        ...mockContract,
+        status: 'PAID',
+      });
+
+      const result = await service.updateContract('c-1', { status: 'PAID' }, 'agent-1');
+
+      expect(prisma.contract.update).toHaveBeenCalled();
+      expect(prisma.debtorHistory.createMany).toHaveBeenCalled();
+      expect(natsClient.emit).toHaveBeenCalledWith('contract.status_changed', expect.any(Object));
+      expect(result.status).toBe('paid');
     });
   });
 });

@@ -422,14 +422,13 @@ export class AnalyticsService {
         { header: 'Значение', key: 'value', width: 25 },
       ];
 
-      summarySheet.addRow({ metric: 'Всего должников в базе', value: dashboard.totalDebtors });
-      summarySheet.addRow({ metric: 'Всего договоров', value: dashboard.totalContracts });
+      summarySheet.addRow({ metric: 'Всего должников в базе', value: dashboard.activeDebtors });
+      summarySheet.addRow({ metric: 'Всего договоров с остатком долга', value: dashboard.activeContracts });
       summarySheet.addRow({ metric: 'Общая сумма долга', value: `${dashboard.totalDebt} руб.` });
-      summarySheet.addRow({ metric: 'Общий остаток долга', value: `${dashboard.remainingDebt} руб.` });
-      summarySheet.addRow({ metric: 'Всего фактически взыскано', value: `${dashboard.collectedAmount} руб.` });
+      summarySheet.addRow({ metric: 'Всего фактически взыскано за текущий месяц', value: `${dashboard.collectedThisMonth} руб.` });
       summarySheet.addRow({ metric: 'Процент взыскания (Collection Rate)', value: `${dashboard.collectionRate}%` });
-      summarySheet.addRow({ metric: 'Активные обещания платежа (PENDING PTP)', value: dashboard.activePtp });
-      summarySheet.addRow({ metric: 'Нарушенные обещания платежа (BROKEN PTP)', value: dashboard.overduePtp });
+      summarySheet.addRow({ metric: 'Активные обещания платежа (PENDING PTP)', value: ptpFulfillment.pending });
+      summarySheet.addRow({ metric: 'Нарушенные обещания платежа (BROKEN PTP)', value: ptpFulfillment.broken });
       summarySheet.addRow({ metric: 'Процент выполнения PTP (Fulfillment Rate)', value: `${ptpFulfillment.fulfillmentRate}%` });
 
       summarySheet.getRow(1).font = { bold: true };

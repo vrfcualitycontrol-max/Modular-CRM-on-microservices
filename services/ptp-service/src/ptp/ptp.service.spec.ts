@@ -128,4 +128,34 @@ describe('PtpService', () => {
       expect(result.id).toBe('pay-1');
     });
   });
+
+  describe('checkBrokenPtps', () => {
+    it('should find pending/partial PTPs that are overdue, mark them as BROKEN and emit NATS event', async () => {
+      const mockOverduePtp = {
+        id: 'ptp-2',
+        debtorId: 'd-2',
+        contractId: 'c-2',
+        promisedAmount: 10000,
+        promisedDate: new Date(),
+        status: 'PENDING',
+      };
+
+      prisma.pTP.findMany.mockResolvedValue([mockOverduePtp]);
+      prisma.pTP.update.mockResolvedValue({
+        ...mockOverduePtp,
+        status: 'BROKEN',
+      });
+
+      const result = await service.checkBrokenPtps();
+
+      expect(prisma.pTP.findMany).toHaveBeenCalled();
+      expect(prisma.pTP.update).toHaveBeenCalledWith({
+        where: { id: 'ptp-2' },
+        data: { status: 'BROKEN' },
+      });
+      expect(natsClient.emit).toHaveBeenCalledWith('ptp.broken', expect.any(Object));
+      expect(result.count).toBe(1);
+      expect(result.ptps[0].status).toBe('BROKEN');
+    });
+  });
 });
