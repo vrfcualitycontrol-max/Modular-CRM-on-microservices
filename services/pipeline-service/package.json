@@ -65,9 +65,17 @@
         "transform": {
             "^.+\\.(t|j)s$": "ts-jest"
         },
-        "collectCoverageFrom": ["**/*.(t|j)s"],
+        "collectCoverageFrom": ["**/*.service.ts"],
         "coverageDirectory": "../coverage",
         "testEnvironment": "node",
+        "coverageThreshold": {
+            "global": {
+                "branches": 50,
+                "functions": 50,
+                "lines": 50,
+                "statements": 50
+            }
+        },
         "moduleNameMapper": {
             "^@crm/shared$": "<rootDir>/../../shared/types/index"
         }

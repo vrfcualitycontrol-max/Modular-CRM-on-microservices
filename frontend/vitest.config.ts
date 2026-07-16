@@ -12,5 +12,26 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json', 'html'],
+      include: [
+        'src/pages/LoginPage.tsx',
+        'src/pages/DashboardPage.tsx',
+        'src/pages/DebtorsPage.tsx',
+        'src/pages/DebtorDetailPage.tsx',
+        'src/pages/ContractsPage.tsx',
+        'src/hooks/useAuth.ts',
+        'src/hooks/useDebounce.ts',
+      ],
+      thresholds: {
+        global: {
+          statements: 50,
+          branches: 50,
+          functions: 50,
+          lines: 50,
+        }
+      }
+    }
   },
 });

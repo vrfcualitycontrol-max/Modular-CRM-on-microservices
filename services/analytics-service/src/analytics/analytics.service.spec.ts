@@ -56,7 +56,7 @@ describe('AnalyticsService', () => {
 
   describe('getCollectionRate', () => {
     it('should return monthly chart data by default', async () => {
-      prisma.$queryRawUnsafe.mockResolvedValueOnce([
+      prisma.$queryRaw.mockResolvedValueOnce([
         { label: '2026-06', collected: 35000 },
         { label: '2026-07', collected: 20000 },
       ]);

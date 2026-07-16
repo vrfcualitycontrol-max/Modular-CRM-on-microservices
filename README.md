@@ -74,11 +74,41 @@ docker compose ps
 curl http://localhost:8080/api/auth/health
 ```
 
-### 4. Масштабирование сервиса
+### 4. Наполнение базы данных тестовыми данными (Seed)
+Для входа в CRM под тестовыми учетными записями выполните сидирование баз данных:
+```bash
+# Сидирование пользователей и ролей:
+docker compose exec auth-service npm run db:seed
+
+# Сидирование Kanban стадий воронки:
+docker compose exec pipeline-service npm run db:seed
+```
+Тестовые учетные записи:
+- **Администратор:** admin@crm.local / password123
+- **Руководитель (Manager):** manager@crm.local / password123
+- **Сотрудник 1:** collector1@crm.local / password123
+- **Сотрудник 2:** collector2@crm.local / password123
+
+### 5. Масштабирование сервиса
 ```bash
 # Запустить 3 реплики tasks-service:
 docker compose up --scale tasks-service=3 -d
 ```
+
+---
+
+## Dev vs Production Конфигурации
+
+### Локальная разработка (Dev)
+- Запуск через `docker-compose.yml` на порту **8080** (API Gateway) и **5173** (Vite Dev Server с HMR).
+- База данных PostgreSQL запущена на внешнем порту **5433**.
+- Все микросервисы монтируют локальные папки с исходным кодом (`src`) в режиме реального времени.
+
+### Продакшн (Production)
+- Запуск через `docker-compose.prod.yml` на стандартных портах **80** (HTTP) и **443** (HTTPS с SSL).
+- Все микросервисы собираются в легковесные контейнеры без монтирования локального кода.
+- Статический фронтенд собирается с помощью Vite (`npm run build`) и раздается сервером Nginx напрямую.
+- Для аналитики используется readonly-пользователь базы данных `crm_analytics_ro` во избежание изменения критических данных должников.
 
 ---
 

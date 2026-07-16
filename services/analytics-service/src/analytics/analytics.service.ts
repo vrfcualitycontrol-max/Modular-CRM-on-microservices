@@ -125,23 +125,22 @@ export class AnalyticsService {
 
   async getCollectionRate(period: string = 'monthly') {
     try {
-      let query = ``;
+      let rows: any[];
       if (period === 'daily') {
-        query = `
+        rows = await this.prisma.$queryRaw<any[]>`
           SELECT to_char(payment_date, 'YYYY-MM-DD') as label, SUM(amount)::float as collected 
           FROM ptp.payments 
           GROUP BY 1 ORDER BY 1 DESC LIMIT 30
         `;
       } else {
         // default: monthly
-        query = `
+        rows = await this.prisma.$queryRaw<any[]>`
           SELECT to_char(payment_date, 'YYYY-MM') as label, SUM(amount)::float as collected 
           FROM ptp.payments 
           GROUP BY 1 ORDER BY 1 DESC LIMIT 12
         `;
       }
 
-      const rows = await this.prisma.$queryRawUnsafe<any[]>(query);
       return rows.map(r => ({
         date: r.label,
         value: r.collected || 0,
