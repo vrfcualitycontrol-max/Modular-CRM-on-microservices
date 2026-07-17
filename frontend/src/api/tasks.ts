@@ -71,3 +71,25 @@ export const useUpdateTask = () => {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }),
   });
 };
+
+/** Загружает задачи на месяц — для Calendar View. Возвращает Record<YYYY-MM-DD, Task[]> */
+export const useTasksCalendar = (year: number, month: number) => {
+  const from = `${year}-${String(month).padStart(2, '0')}-01`;
+  const lastDay = new Date(year, month, 0).getDate();
+  const to = `${year}-${String(month).padStart(2, '0')}-${lastDay}`;
+
+  return useQuery({
+    queryKey: ['tasks', 'calendar', year, month],
+    queryFn: () =>
+      tasksApi.list({ from, to, limit: 200 }).then((res) => {
+        const map: Record<string, Task[]> = {};
+        for (const t of res.data) {
+          const day = t.dueDate.slice(0, 10);
+          if (!map[day]) map[day] = [];
+          map[day].push(t);
+        }
+        return map;
+      }),
+    staleTime: 30_000,
+  });
+};

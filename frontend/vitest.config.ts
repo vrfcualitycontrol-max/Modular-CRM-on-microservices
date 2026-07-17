@@ -21,8 +21,12 @@ export default defineConfig({
         'src/pages/DebtorsPage.tsx',
         'src/pages/DebtorDetailPage.tsx',
         'src/pages/ContractsPage.tsx',
+        'src/pages/TasksPage.tsx',
+        'src/pages/PipelinePage.tsx',
+        'src/pages/AnalyticsPage.tsx',
         'src/hooks/useAuth.ts',
         'src/hooks/useDebounce.ts',
+        'src/hooks/useWebSocket.ts',
       ],
       thresholds: {
         global: {
