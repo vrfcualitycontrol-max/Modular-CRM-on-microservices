@@ -2,6 +2,20 @@
 
 Все изменения в проекте Soft Collection CRM документируются в этом файле.
 
+## [1.2.0] — 2026-07-17
+
+### Исправлено (Audit Fixes)
+- **Pipeline API mismatch** (критический баг): Синхронизированы вызовы фронтенда с бэкендом — `frontend/src/api/pipeline.ts` теперь использует `GET /pipeline/contracts` и `PATCH /pipeline/move` вместо несуществующих `/pipeline/cards`
+- **Tasks cancel endpoint**: Исправлен вызов отмены задачи — теперь использует `PATCH /tasks/:id` со статусом `CANCELLED` вместо несуществующего `/tasks/:id/cancel`
+- **Внутренние противоречия TASKS.md**: Устранены противоречия между секциями 2.6.1/6.1.2 и 2.7.2/4.3.5, обновлены статусы задач и дата
+- **CORS в notifications-service**: `ALLOWED_ORIGINS` теперь считывается из env-переменной вместо хардкода `'*'`
+
+### Добавлено
+- **Email-уведомления**: Реализован `EmailService` в `notifications-service` с поддержкой реального SMTP (через env: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`). В dev-режиме без SMTP_HOST письма логируются в консоль
+- **Статус CANCELLED для задач**: Добавлен статус `CANCELLED` в enum `TaskStatus` Prisma-схемы `tasks-service` и синхронизирован с БД через `db push`
+- **ARCHITECTURE.md**: Создана полная архитектурная документация — диаграмма, таблица сервисов, схема БД, события NATS, стек технологий, безопасность, структура проекта
+- **DEPLOYMENT.md**: Создана пошаговая инструкция по деплою — dev-окружение, production VPS (Ubuntu), SSL/Let's Encrypt, резервное копирование, мониторинг, устранение неполадок
+
 ## [1.1.0] — 2026-07-16
 
 ### Добавлено
