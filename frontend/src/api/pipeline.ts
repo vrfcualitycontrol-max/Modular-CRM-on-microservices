@@ -1,37 +1,50 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from './axios';
-import type { MoveCardDto, PipelineCard, PipelineStage } from '@/types';
+import type { PipelineStage } from '@/types';
+
+// ─── DTO согласован с бэкендом ──────────────────────────────────────────────
+// Бэкенд: PATCH /pipeline/move с телом { contractId, targetStageId }
+export interface MoveContractDto {
+  contractId: string;
+  targetStageId: string;
+}
 
 export const pipelineApi = {
+  // GET /pipeline/stages — список стадий без карточек
   getStages: () =>
     api.get<PipelineStage[]>('/pipeline/stages').then((r) => r.data),
 
-  getCards: (stageId?: string) =>
-    api.get<PipelineCard[]>('/pipeline/cards', { params: { stageId } }).then((r) => r.data),
+  // GET /pipeline/contracts — контракты, сгруппированные по стадиям (для Kanban)
+  getContractsGroupedByStages: () =>
+    api.get<PipelineStage[]>('/pipeline/contracts').then((r) => r.data),
 
-  getAllWithCards: () =>
-    api.get<PipelineStage[]>('/pipeline/stages?includeCards=true').then((r) => r.data),
+  // PATCH /pipeline/move — перемещение контракта на другую стадию
+  moveContract: (dto: MoveContractDto) =>
+    api.patch<{ success: boolean }>('/pipeline/move', dto).then((r) => r.data),
 
-  moveCard: (id: string, dto: MoveCardDto) =>
-    api.patch<PipelineCard>(`/pipeline/cards/${id}`, dto).then((r) => r.data),
-
+  // POST /pipeline/stages — создать стадию (ADMIN only)
   createStage: (dto: Partial<PipelineStage>) =>
     api.post<PipelineStage>('/pipeline/stages', dto).then((r) => r.data),
 
+  // PATCH /pipeline/stages/:id — обновить стадию (ADMIN only)
   updateStage: (id: string, dto: Partial<PipelineStage>) =>
     api.patch<PipelineStage>(`/pipeline/stages/${id}`, dto).then((r) => r.data),
 
-  deleteStage: (id: string) =>
-    api.delete(`/pipeline/stages/${id}`).then((r) => r.data),
+  // Удаление стадий не поддерживается бэкендом (нет такого эндпоинта)
+  // Используйте updateStage с isSystem=false или деактивацией
 };
 
+// ─── TanStack Query hooks ────────────────────────────────────────────────────
+
+/** Загружает стадии с контрактами для отображения Kanban-доски */
 export const usePipeline = () =>
   useQuery({
     queryKey: ['pipeline'],
-    queryFn: pipelineApi.getAllWithCards,
+    queryFn: pipelineApi.getContractsGroupedByStages,
     staleTime: 30_000,
   });
 
+/** Загружает только список стадий (без карточек) — для форм и настроек */
 export const usePipelineStages = () =>
   useQuery({
     queryKey: ['pipeline', 'stages'],
@@ -39,11 +52,11 @@ export const usePipelineStages = () =>
     staleTime: 60_000,
   });
 
-export const useMoveCard = () => {
+/** Перемещение контракта на другую стадию */
+export const useMoveContract = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, dto }: { id: string; dto: MoveCardDto }) =>
-      pipelineApi.moveCard(id, dto),
+    mutationFn: (dto: MoveContractDto) => pipelineApi.moveContract(dto),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['pipeline'] }),
   });
 };
@@ -61,14 +74,6 @@ export const useUpdatePipelineStage = () => {
   return useMutation({
     mutationFn: ({ id, dto }: { id: string; dto: Partial<PipelineStage> }) =>
       pipelineApi.updateStage(id, dto),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['pipeline'] }),
-  });
-};
-
-export const useDeletePipelineStage = () => {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: pipelineApi.deleteStage,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['pipeline'] }),
   });
 };

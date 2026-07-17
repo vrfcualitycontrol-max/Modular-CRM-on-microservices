@@ -142,6 +142,13 @@ export interface PipelineCard {
   updatedAt: string;
 }
 
+/** DTO для перемещения контракта на другую стадию. Согласован с PATCH /pipeline/move */
+export interface MoveContractDto {
+  contractId: string;
+  targetStageId: string;
+}
+
+/** @deprecated Используйте MoveContractDto */
 export interface MoveCardDto {
   stageId: string;
   order: number;

@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsGateway } from './notifications.gateway';
+import { EmailService } from './email.service';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 
 @Injectable()
@@ -8,6 +9,7 @@ export class NotificationsService {
   constructor(
     private prisma: PrismaService,
     private readonly gateway: NotificationsGateway,
+    private readonly emailService: EmailService,
   ) {}
 
   // ─── NOTIFICATIONS CRUD ──────────────────────────────────────────────────────
@@ -79,14 +81,34 @@ export class NotificationsService {
     });
   }
 
+  // ─── HELPERS ─────────────────────────────────────────────────────────────────
+  /**
+   * Получает email пользователя из схемы auth (cross-schema запрос).
+   * Возвращает null если пользователь не найден или email не задан.
+   */
+  private async getUserEmail(userId: string): Promise<string | null> {
+    try {
+      const users = await this.prisma.$queryRaw<Array<{ email: string }>>`
+        SELECT email FROM auth.users WHERE id = ${userId} AND is_active = true LIMIT 1
+      `;
+      return users[0]?.email || null;
+    } catch (e) {
+      console.warn(`Failed to fetch user email for userId=${userId}: ${e.message}`);
+      return null;
+    }
+  }
+
   // ─── CORE NOTIFICATION ACTION ───────────────────────────────────────────────
+  /**
+   * Создаёт уведомление: сохраняет в БД, отправляет через WebSocket и (опционально) Email.
+   */
   async createNotification(
     userId: string,
     data: { title: string; message: string; type: string; link?: string },
   ) {
-    // 1. Проверяем настройки пользователя
+    // 1. Загружаем настройки пользователя
     const settings = await this.getSettings(userId);
-    
+
     if (data.type === 'task_reminder' && !settings.taskReminders) {
       console.log(`Skipping notification: task_reminder is disabled for user ${userId}`);
       return null;
@@ -96,7 +118,7 @@ export class NotificationsService {
       return null;
     }
 
-    // 2. Создаем в БД
+    // 2. Сохраняем в БД
     const notification = await this.prisma.notification.create({
       data: {
         userId,
@@ -107,11 +129,27 @@ export class NotificationsService {
       },
     });
 
-    // 3. Отправляем WebSocket пуш в реальном времени
+    // 3. Реал-тайм через WebSocket
     this.gateway.sendToUser(userId, 'notification.new', {
       ...notification,
       body: notification.message,
     });
+
+    // 4. Email-уведомление (если включено в настройках пользователя)
+    if (settings.emailEnabled) {
+      // Получаем email асинхронно, не блокируя ответ
+      this.getUserEmail(userId).then((email) => {
+        if (email) {
+          this.emailService
+            .sendNotification(email, data.title, data.message)
+            .catch((err) =>
+              console.error(`Email send failed for user ${userId}: ${err.message}`),
+            );
+        } else {
+          console.warn(`Cannot send email: user ${userId} has no email address in auth.users`);
+        }
+      });
+    }
 
     return {
       ...notification,
@@ -150,13 +188,13 @@ export class NotificationsService {
   }) {
     console.log(`Received ptp.broken in Notifications Service for PTP ${data.ptpId}`);
     try {
-      // 1. Ищем назначенного коллектора на этот контракт
+      // 1. Ищем назначенного коллектора по контракту
       const contracts = await this.prisma.$queryRaw<any[]>`
         SELECT assigned_to_id as "assignedToId" FROM debtors.contracts WHERE id = ${data.contractId}
       `;
       let targetUserId = contracts[0]?.assignedToId;
 
-      // 2. Если коллектора нет, ищем создателя PTP
+      // 2. Если коллектора нет — ищем создателя PTP
       if (!targetUserId) {
         const ptps = await this.prisma.$queryRaw<any[]>`
           SELECT created_by_id as "createdById" FROM ptp.ptp_records WHERE id = ${data.ptpId}
@@ -188,7 +226,6 @@ export class NotificationsService {
   }) {
     console.log(`Received pipeline.moved in Notifications Service for contract ${data.contractId}`);
     try {
-      // Ищем назначенного коллектора на этот контракт
       const contracts = await this.prisma.$queryRaw<any[]>`
         SELECT assigned_to_id as "assignedToId" FROM debtors.contracts WHERE id = ${data.contractId}
       `;
@@ -199,9 +236,9 @@ export class NotificationsService {
         return;
       }
 
-      // Не шлем уведомление самому себе
+      // Не отправляем уведомление самому себе
       if (targetUserId === data.movedById) {
-        console.log(`Skipping pipeline move notification: contract moved by the assigned collector themselves (${targetUserId})`);
+        console.log(`Skipping pipeline move notification: moved by the assigned collector themselves (${targetUserId})`);
         return;
       }
 

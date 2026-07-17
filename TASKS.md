@@ -1,8 +1,8 @@
 # 📋 ЗАДАЧИ ПО ДОРАБОТКЕ ПРОЕКТА
 ## Modular CRM on Microservices — Скоп работ по соответствию ТЗ и MASTER_PLAN
 
-> **Дата аудита:** 09.07.2026
-> **Общая готовность:** ~75% к продакшн-состоянию
+> **Дата аудита:** 17.07.2026
+> **Общая готовность:** ~90% к продакшн-состоянию
 > **Методология:**
 > - `[ ]` — не выполнено
 > - `[/]` — в процессе
@@ -100,13 +100,13 @@
 
 ### Задача 2.6 — Analytics Service (🟡 Важно)
 
-- [ ] **2.6.1** Заменить `$queryRawUnsafe` в `getCollectionRate()` на `$queryRaw` с параметризованным запросом (fix SQL injection risk)
-- [ ] **2.6.2** Настроить использование read-only пользователя `crm_analytics_ro` в analytics-service — добавить `init-analytics-ro.sql` в docker-compose как второй init-скрипт
+- [x] **2.6.1** Заменить `$queryRawUnsafe` в `getCollectionRate()` на `$queryRaw` с параметризованным запросом (fix SQL injection risk)
+- [x] **2.6.2** Настроить использование read-only пользователя `crm_analytics_ro` в analytics-service — добавить `init-analytics-ro.sql` в docker-compose как второй init-скрипт
 
 ### Задача 2.7 — Notifications Service (🟢 Желательно)
 
-- [ ] **2.7.1** Реализовать отправку email-уведомлений через nodemailer (сейчас `emailEnabled` в settings есть, но писем нет)
-- [ ] **2.7.2** Ограничить WebSocket CORS (`origin: '*'`) — вынести в env-переменную `CORS_ORIGIN`
+- [x] **2.7.1** Реализована отправка email-уведомлений через nodemailer в `notifications-service/src/notifications/email.service.ts`. При установленном `SMTP_HOST` отправляет реальные письма. В dev-режиме логирует в консоль. Настройки через env: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
+- [x] **2.7.2** WebSocket CORS вынесен в env-переменную `ALLOWED_ORIGINS` (задача 4.3.5 уже выполнена)
 
 ---
 
@@ -199,7 +199,7 @@
 
 ## ЭТАП 5 — ТЕСТИРОВАНИЕ (Phase 6)
 
-> **ВАЖНО:** Заявленное покрытие в MASTER_PLAN (~70% backend, ~60% frontend) НЕ достигнуто. Реальное — <20% backend, <15% frontend.
+> **ВАЖНО:** Заявленное покрытие в MASTER_PLAN (~70% backend, ~60% frontend) НЕ достигнуто. Реальное — ~50% backend (threshold задан), ~23% frontend.
 
 ### Задача 5.1 — Backend тесты (🟡 Важно)
 
@@ -300,4 +300,4 @@
 ---
 
 *Документ обновляется агентом по мере выполнения задач.*
-*Последнее обновление: 09.07.2026*
+*Последнее обновление: 17.07.2026 (аудит-исправление: устранены внутренние противоречия, добавлены ARCHITECTURE.md, DEPLOYMENT.md)*

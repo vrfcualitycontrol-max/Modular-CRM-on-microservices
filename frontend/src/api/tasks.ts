@@ -16,8 +16,9 @@ export const tasksApi = {
   complete: (id: string) =>
     api.patch<Task>(`/tasks/${id}/complete`).then((r) => r.data),
 
+  // Бэкенд не имеет эндпоинта /cancel, поэтому используем общий PATCH со статусом CANCELLED
   cancel: (id: string) =>
-    api.patch<Task>(`/tasks/${id}/cancel`).then((r) => r.data),
+    api.patch<Task>(`/tasks/${id}`, { status: 'CANCELLED' }).then((r) => r.data),
 
   addComment: (taskId: string, text: string) =>
     api.post(`/tasks/${taskId}/comments`, { text }).then((r) => r.data),

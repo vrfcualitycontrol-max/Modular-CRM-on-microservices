@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import { useNavigate } from 'react-router-dom';
 import { Plus, GripVertical } from 'lucide-react';
-import { usePipeline, useMoveCard } from '@/api/pipeline';
+import { usePipeline, useMoveContract } from '@/api/pipeline';
 import { formatCurrency } from '@/lib/utils';
 import type { PipelineCard, PipelineStage } from '@/types';
 import { Card, CardContent } from '@/components/ui/card';
@@ -143,7 +143,7 @@ function KanbanColumn({ stage, navigate, isMobileActive }: {
 export default function PipelinePage() {
   const navigate = useNavigate();
   const { data: stages, isLoading } = usePipeline();
-  const moveCard = useMoveCard();
+  const moveContract = useMoveContract();
   const [mobileStageIdx, setMobileStageIdx] = useState(0);
 
   const handleDragEnd = useCallback((result: DropResult) => {
@@ -151,11 +151,13 @@ export default function PipelinePage() {
     if (!destination) return;
     if (destination.droppableId === source.droppableId && destination.index === source.index) return;
 
-    moveCard.mutate({
-      id: draggableId,
-      dto: { stageId: destination.droppableId, order: destination.index },
+    // draggableId — это id записи ContractPipeline (card.id)
+    // destination.droppableId — это id стадии (stage.id)
+    moveContract.mutate({
+      contractId: draggableId,
+      targetStageId: destination.droppableId,
     });
-  }, [moveCard]);
+  }, [moveContract]);
 
   if (isLoading) {
     return (

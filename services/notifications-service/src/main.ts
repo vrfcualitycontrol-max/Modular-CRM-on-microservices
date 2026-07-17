@@ -10,8 +10,14 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.use(cookieParser());
+
+  // CORS: используем переменную окружения ALLOWED_ORIGINS (разделитель запятая)
+  // В dev-режиме разрешаем все origins, в prod обязательно задать ALLOWED_ORIGINS
+  const allowedOrigins = process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim())
+    : '*';
   app.enableCors({
-    origin: '*',
+    origin: allowedOrigins,
     credentials: true,
   });
 

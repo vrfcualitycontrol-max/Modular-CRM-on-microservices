@@ -244,7 +244,7 @@ export class TasksService {
     try {
       const overdueTasks = await this.prisma.task.findMany({
         where: {
-          status: { in: ['PENDING', 'IN_PROGRESS'] },
+          status: { in: ['PENDING', 'IN_PROGRESS'] as TaskStatus[] },
           dueDate: { lt: new Date() },
         },
       });
