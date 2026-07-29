@@ -13,13 +13,14 @@ export default defineConfig({
   server: {
     port: 5173,
     host: '0.0.0.0', // нужно для Docker
+    allowedHosts: 'all', // разрешаем подключения через Docker port mapping
     proxy: {
       '/api': {
-        target: 'http://api-gateway',
+        target: 'http://crm-gateway', // имя сервиса в docker-compose
         changeOrigin: true,
       },
       '/ws': {
-        target: 'http://api-gateway',
+        target: 'http://crm-gateway',
         changeOrigin: true,
         ws: true,
       },
