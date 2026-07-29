@@ -34,25 +34,38 @@ const PRIORITY_CONFIG: Record<TaskPriority, { label: string; variant: 'danger' |
   high: { label: '🟠 Высокий', variant: 'warning' },
   medium: { label: '🔵 Средний', variant: 'info' },
   low: { label: '⚪ Низкий', variant: 'secondary' },
+  // uppercase aliases (from backend)
+  URGENT: { label: '🔴 Срочно', variant: 'danger' },
+  HIGH: { label: '🟠 Высокий', variant: 'warning' },
+  MEDIUM: { label: '🔵 Средний', variant: 'info' },
+  LOW: { label: '⚪ Низкий', variant: 'secondary' },
 };
 
-const STATUS_CONFIG: Record<TaskStatus, { label: string; icon: React.ElementType; color: string }> = {
+const STATUS_CONFIG: Record<string, { label: string; icon: React.ElementType; color: string }> = {
   pending: { label: 'Ожидает', icon: Clock, color: 'text-[hsl(var(--warning))]' },
   in_progress: { label: 'В работе', icon: AlertCircle, color: 'text-[hsl(var(--primary))]' },
   completed: { label: 'Выполнена', icon: CheckCircle2, color: 'text-[hsl(var(--success))]' },
   cancelled: { label: 'Отменена', icon: XCircle, color: 'text-[hsl(var(--fg-muted))]' },
   overdue: { label: 'Просрочена', icon: AlertCircle, color: 'text-[hsl(var(--danger))]' },
   OVERDUE: { label: 'Просрочена', icon: AlertCircle, color: 'text-[hsl(var(--danger))]' },
+  PENDING: { label: 'Ожидает', icon: Clock, color: 'text-[hsl(var(--warning))]' },
+  IN_PROGRESS: { label: 'В работе', icon: AlertCircle, color: 'text-[hsl(var(--primary))]' },
+  COMPLETED: { label: 'Выполнена', icon: CheckCircle2, color: 'text-[hsl(var(--success))]' },
+  CANCELLED: { label: 'Отменена', icon: XCircle, color: 'text-[hsl(var(--fg-muted))]' },
 };
 
-const TYPE_LABELS: Record<TaskType, string> = {
+const TYPE_LABELS: Record<string, string> = {
   call: '📞 Звонок',
   meeting: '🤝 Встреча',
   document: '📄 Документ',
-  payment: '💳 Оплата',
-  other: '📋 Прочее',
   email: '📧 Email',
   sms: '💬 SMS',
+  // uppercase aliases (from backend)
+  CALL: '📞 Звонок',
+  MEETING: '🤝 Встреча',
+  DOCUMENT: '📄 Документ',
+  EMAIL: '📧 Email',
+  SMS: '💬 SMS',
 };
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -62,9 +75,9 @@ const MONTH_NAMES = ['Январь', 'Февраль', 'Март', 'Апрель
 // ─── Schema ───────────────────────────────────────────────────────────────────
 
 const createSchema = z.object({
-  type: z.enum(['call', 'meeting', 'document', 'payment', 'other', 'email', 'sms']),
+  type: z.enum(['call', 'meeting', 'document', 'email', 'sms']),
   description: z.string().min(3, 'Минимум 3 символа'),
-  priority: z.enum(['low', 'medium', 'high', 'urgent']),
+  priority: z.enum(['low', 'medium', 'high']),
   dueDate: z.string().min(1, 'Укажите срок'),
 });
 
@@ -341,14 +354,23 @@ export default function TasksPage() {
   });
 
   const onCreateSubmit = useCallback((form: CreateForm) => {
-    const dto: CreateTaskDto = { ...form };
+    const dto: CreateTaskDto = {
+      ...form,
+      // Бэкенд требует title (обязательное), приоритет и тип — в UPPERCASE
+      title: form.description,
+      priority: form.priority.toUpperCase() as TaskPriority,
+      type: form.type.toUpperCase() as TaskType,
+    };
     createTask.mutate(dto, {
       onSuccess: () => {
         toast.success('Задача создана');
         setCreateOpen(false);
         reset();
       },
-      onError: () => toast.error('Ошибка при создании задачи'),
+      onError: (err: unknown) => {
+        const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+        toast.error(msg ? String(msg) : 'Ошибка при создании задачи');
+      },
     });
   }, [createTask, reset]);
 
@@ -482,9 +504,11 @@ export default function TasksPage() {
                   <Select defaultValue="call" onValueChange={(v) => setValue('type', v as TaskType)}>
                     <SelectTrigger id="task-type"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {Object.entries(TYPE_LABELS).map(([value, label]) => (
-                        <SelectItem key={value} value={value}>{label}</SelectItem>
-                      ))}
+                      <SelectItem value="call">📞 Звонок</SelectItem>
+                      <SelectItem value="email">📧 Email</SelectItem>
+                      <SelectItem value="sms">💬 SMS</SelectItem>
+                      <SelectItem value="meeting">🤝 Встреча</SelectItem>
+                      <SelectItem value="document">📄 Документ</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -493,9 +517,9 @@ export default function TasksPage() {
                   <Select defaultValue="medium" onValueChange={(v) => setValue('priority', v as TaskPriority)}>
                     <SelectTrigger id="task-priority"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {Object.entries(PRIORITY_CONFIG).map(([value, cfg]) => (
-                        <SelectItem key={value} value={value}>{cfg.label}</SelectItem>
-                      ))}
+                      <SelectItem value="high">🔴 Высокий</SelectItem>
+                      <SelectItem value="medium">🔵 Средний</SelectItem>
+                      <SelectItem value="low">⚪ Низкий</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

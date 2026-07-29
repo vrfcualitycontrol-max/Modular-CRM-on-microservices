@@ -56,7 +56,7 @@ export class DebtorsController {
 
   @Post('debtors')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN', 'MANAGER')
+  @Roles('ADMIN', 'MANAGER', 'COLLECTOR')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Создание нового должника' })
   async createDebtor(@Body() createDebtorDto: CreateDebtorDto, @GetUser('id') userId: string) {
@@ -65,7 +65,7 @@ export class DebtorsController {
 
   @Patch('debtors/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN', 'MANAGER')
+  @Roles('ADMIN', 'MANAGER', 'COLLECTOR')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Обновление данных должника' })
   async updateDebtor(

@@ -7,22 +7,16 @@ export function cn(...inputs: ClassValue[]) {
 
 export function formatCurrency(amount: number): string {
   if (amount >= 1_000_000) {
-    return `${(amount / 1_000_000).toFixed(1)} млн ₽`;
+    return `${(amount / 1_000_000).toFixed(1)} млн`;
   }
   if (amount >= 1000) {
-    return new Intl.NumberFormat('ru-RU', {
-      style: 'currency',
-      currency: 'RUB',
-      maximumFractionDigits: 0,
-    }).format(amount);
+    return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(amount)} тыс.`;
   }
-  return `${amount} ₽`;
+  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(amount);
 }
 
 export function formatCurrencyFull(amount: number): string {
   return new Intl.NumberFormat('ru-RU', {
-    style: 'currency',
-    currency: 'RUB',
     maximumFractionDigits: 0,
   }).format(amount);
 }

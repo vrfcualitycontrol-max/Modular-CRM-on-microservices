@@ -26,7 +26,7 @@ export interface User {
   updatedAt: string;
 }
 
-export type UserRole = 'admin' | 'supervisor' | 'collector' | 'viewer';
+export type UserRole = 'ADMIN' | 'MANAGER' | 'COLLECTOR' | 'admin' | 'supervisor' | 'collector' | 'viewer';
 
 // ---------- Debtor ----------
 export interface Debtor {
@@ -112,7 +112,7 @@ export interface Contract {
   updatedAt: string;
 }
 
-export type ContractStatus = 'new' | 'active' | 'paid' | 'partial' | 'written_off' | 'court';
+export type ContractStatus = 'new' | 'active' | 'paid' | 'partial' | 'written_off' | 'court' | 'bankruptcy';
 
 // ---------- Pipeline ----------
 export interface PipelineStage {
@@ -175,9 +175,9 @@ export interface Task {
   updatedAt: string;
 }
 
-export type TaskType = 'call' | 'email' | 'sms' | 'meeting' | 'document' | 'other' | 'payment';
-export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled' | 'OVERDUE' | 'overdue';
-export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
+export type TaskType = 'call' | 'email' | 'sms' | 'meeting' | 'document' | 'CALL' | 'EMAIL' | 'SMS' | 'MEETING' | 'DOCUMENT';
+export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled' | 'OVERDUE' | 'overdue' | 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent' | 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 
 export interface TaskComment {
   id: string;
@@ -189,6 +189,7 @@ export interface TaskComment {
 }
 
 export interface CreateTaskDto {
+  title?: string;        // required by backend (mapped from description)
   type: TaskType;
   description: string;
   priority: TaskPriority;
@@ -223,7 +224,7 @@ export interface Interaction {
   createdAt: string;
 }
 
-export type InteractionType = 'call_outbound' | 'call_inbound' | 'sms' | 'email' | 'meeting' | 'letter';
+export type InteractionType = 'call_outbound' | 'call_inbound' | 'sms' | 'email' | 'meeting' | 'letter' | 'whatsapp';
 export type InteractionResult =
   | 'no_answer'
   | 'answered'

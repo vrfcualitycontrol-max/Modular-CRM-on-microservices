@@ -44,7 +44,7 @@ export default function AnalyticsPage() {
   const { data: interactionStats } = useInteractionStats(filters);
   const exportReport = useExportReport();
 
-  if (user && user.role === 'collector') {
+  if (user && (user.role === 'collector' || user.role === 'COLLECTOR')) {
     return (
       <div className="p-6 text-center">
         <p className="text-[hsl(var(--fg-muted))]">Аналитика доступна только для руководителей и администраторов.</p>

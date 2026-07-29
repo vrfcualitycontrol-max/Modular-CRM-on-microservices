@@ -24,6 +24,7 @@ const INTERACTION_LABELS: Record<string, string> = {
   email: '📧 Email',
   meeting: '🤝 Встреча',
   letter: '📄 Письмо',
+  whatsapp: '📱 WhatsApp',
 };
 
 const RESULT_LABELS: Record<string, { label: string; variant: 'success' | 'warning' | 'danger' | 'secondary' }> = {
@@ -404,6 +405,7 @@ export default function DebtorDetailPage() {
                   <option value="call_inbound">Входящий звонок</option>
                   <option value="sms">SMS</option>
                   <option value="email">Email</option>
+                  <option value="whatsapp">WhatsApp</option>
                   <option value="meeting">Встреча</option>
                   <option value="letter">Письмо</option>
                 </select>
@@ -474,7 +476,7 @@ export default function DebtorDetailPage() {
                 </select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="ptp-amount">Обещанная сумма (руб.) *</Label>
+                <Label htmlFor="ptp-amount">Обещанная сумма *</Label>
                 <Input
                   id="ptp-amount"
                   name="amount"
