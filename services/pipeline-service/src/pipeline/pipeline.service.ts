@@ -24,26 +24,72 @@ export class PipelineService {
 
   async getContractsGroupedByStages() {
     const stages = await this.getStages();
-    const pipelines = await this.prisma.contractPipeline.findMany();
 
-    return stages.map((stage) => {
-      const stageContracts = pipelines
-        .filter((p) => p.stageId === stage.id)
-        .map((p) => ({
-          contractId: p.contractId,
-          movedById: p.movedById,
-          movedAt: p.movedAt,
-        }));
+    // Получаем обогащённые данные по всем карточкам pipeline за один запрос
+    const enriched = await this.prisma.$queryRaw<any[]>`
+      SELECT
+        cp.id              AS "pipelineId",
+        cp.contract_id     AS "contractId",
+        cp.stage_id        AS "stageId",
+        cp.debtor_id       AS "debtorId",
+        cp.moved_by_id     AS "movedById",
+        cp.moved_at        AS "movedAt",
+        cp.created_at      AS "createdAt",
+        -- contract
+        c.contract_number  AS "contractNumber",
+        c.total_amount     AS "totalAmount",
+        c.remaining_amount AS "remainingAmount",
+        c.status           AS "contractStatus",
+        c.assigned_to_id   AS "assignedToId",
+        -- debtor
+        d.first_name       AS "firstName",
+        d.last_name        AS "lastName",
+        d.middle_name      AS "middleName",
+        d.phone            AS "phone",
+        d.email            AS "email"
+      FROM pipeline.contract_pipelines cp
+      LEFT JOIN debtors.contracts c ON c.id = cp.contract_id
+      LEFT JOIN debtors.debtors   d ON d.id = c.debtor_id
+    `;
+
+    const cards = enriched.map((row) => {
+      const fullName = [row.lastName, row.firstName, row.middleName]
+        .filter(Boolean)
+        .join(' ') || 'Неизвестный должник';
 
       return {
-        stageId: stage.id,
-        stageName: stage.name,
-        description: stage.description,
-        order: stage.order,
-        contracts: stageContracts,
+        id: row.pipelineId,
+        contractId: row.contractId,
+        contractNumber: row.contractNumber,
+        stageId: row.stageId,
+        debtorId: row.debtorId,
+        movedById: row.movedById,
+        movedAt: row.movedAt,
+        createdAt: row.createdAt,
+        totalDebt: Number(row.remainingAmount ?? row.totalAmount ?? 0),
+        daysOverdue: 0,
+        contractStatus: row.contractStatus,
+        assignedUserId: row.assignedToId,
+        debtor: {
+          id: row.debtorId,
+          fullName,
+          phone: row.phone,
+          email: row.email,
+        },
       };
     });
+
+    return stages.map((stage) => ({
+      stageId: stage.id,
+      stageName: stage.name,
+      color: stage.color,
+      description: stage.description,
+      order: stage.order,
+      isSystem: stage.isSystem,
+      contracts: cards.filter((c) => c.stageId === stage.id),
+    }));
   }
+
 
   async moveContract(contractId: string, targetStageId: string, userId: string) {
     // 1. Проверяем существование стадии

@@ -143,7 +143,7 @@ function KanbanCard({
   onQuickView: (card: PipelineCard) => void;
 }) {
   return (
-    <Draggable draggableId={card.id} index={index}>
+    <Draggable draggableId={card.contractId ?? card.id} index={index}>
       {(provided, snapshot) => (
         <div
           ref={provided.innerRef}
@@ -296,7 +296,7 @@ export default function PipelinePage() {
     if (!destination) return;
     if (destination.droppableId === source.droppableId && destination.index === source.index) return;
 
-    // draggableId — это id записи ContractPipeline (card.id)
+    // draggableId — это contractId карточки
     // destination.droppableId — это id стадии (stage.id)
     moveContract.mutate({
       contractId: draggableId,

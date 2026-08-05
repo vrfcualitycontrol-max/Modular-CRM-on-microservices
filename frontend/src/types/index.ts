@@ -126,18 +126,22 @@ export interface PipelineStage {
 
 export interface PipelineCard {
   id: string;
+  contractId: string;
+  contractNumber?: string;
   debtorId: string;
   debtor: Pick<Debtor, 'id' | 'fullName' | 'phone'>;
   stageId: string;
   stage?: PipelineStage;
   totalDebt: number;
   daysOverdue: number;
+  contractStatus?: string;
   assignedUserId?: string;
   assignedUser?: Pick<User, 'id' | 'fullName'>;
   lastInteraction?: string;
   nextAction?: string;
   nextActionDate?: string;
   order: number;
+  movedAt?: string;
   createdAt: string;
   updatedAt: string;
 }

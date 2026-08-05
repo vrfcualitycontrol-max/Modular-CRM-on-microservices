@@ -36,11 +36,40 @@ export const pipelineApi = {
 
 // ─── TanStack Query hooks ────────────────────────────────────────────────────
 
+// Нормализует ответ бэкенда в формат PipelineStage для фронтенда
+function normalizePipelineResponse(raw: any[]): PipelineStage[] {
+  return raw.map((stage: any) => ({
+    id: stage.stageId ?? stage.id,
+    name: stage.stageName ?? stage.name,
+    color: stage.color ?? '#475569',
+    order: stage.order ?? 0,
+    description: stage.description,
+    isSystem: stage.isSystem,
+    cards: (stage.contracts ?? stage.cards ?? []).map((c: any) => ({
+      id: c.id ?? c.pipelineId ?? c.contractId,
+      contractId: c.contractId,
+      contractNumber: c.contractNumber,
+      stageId: stage.stageId ?? stage.id,
+      debtorId: c.debtorId,
+      totalDebt: c.totalDebt ?? 0,
+      daysOverdue: c.daysOverdue ?? 0,
+      contractStatus: c.contractStatus,
+      assignedUserId: c.assignedUserId,
+      movedAt: c.movedAt,
+      debtor: c.debtor ?? { id: c.debtorId, fullName: 'Неизвестный', phone: '' },
+      nextActionDate: c.nextActionDate,
+      nextAction: c.nextAction,
+      lastInteraction: c.lastInteraction,
+    })),
+  }));
+}
+
 /** Загружает стадии с контрактами для отображения Kanban-доски */
 export const usePipeline = () =>
   useQuery({
     queryKey: ['pipeline'],
-    queryFn: pipelineApi.getContractsGroupedByStages,
+    queryFn: () =>
+      api.get<any[]>('/pipeline/contracts').then((r) => normalizePipelineResponse(r.data)),
     staleTime: 30_000,
   });
 
