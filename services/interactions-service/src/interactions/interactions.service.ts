@@ -14,23 +14,83 @@ export class InteractionsService {
 
   // ─── INTERACTIONS ───────────────────────────────────────────────────────────
   async createInteraction(dto: any, userId: string) {
+    // ── Маппинг типа взаимодействия ─────────────────────────────────────────
+    // Фронтенд присылает: call_outbound | call_inbound | sms | email | meeting | letter | whatsapp
+    // БД хранит: CALL | SMS | EMAIL | MEET | SYSTEM
     let type = 'SYSTEM';
     let direction = 'OUTBOUND';
-    
-    const feType = dto.type || '';
-    if (feType.startsWith('call_')) {
+
+    const feType = (dto.type || '').toLowerCase();
+    if (feType === 'call_outbound') {
       type = 'CALL';
-      direction = feType.endsWith('inbound') ? 'INBOUND' : 'OUTBOUND';
+      direction = 'OUTBOUND';
+    } else if (feType === 'call_inbound') {
+      type = 'CALL';
+      direction = 'INBOUND';
+    } else if (feType === 'sms') {
+      type = 'SMS';
+      direction = 'OUTBOUND';
+    } else if (feType === 'email') {
+      type = 'EMAIL';
+      direction = 'OUTBOUND';
     } else if (feType === 'meeting') {
       type = 'MEET';
-    } else if (feType) {
+      direction = 'OUTBOUND';
+    } else if (feType === 'letter') {
+      type = 'EMAIL'; // письмо → EMAIL
+      direction = 'OUTBOUND';
+    } else if (feType === 'whatsapp') {
+      type = 'SMS'; // WhatsApp → SMS
+      direction = 'OUTBOUND';
+    } else if (feType === 'call') {
+      type = 'CALL';
+      // если direction уже передан — используем его
+      direction = (dto.direction || 'OUTBOUND').toUpperCase();
+    } else if (['sms', 'email', 'meet', 'system'].includes(feType)) {
       type = feType.toUpperCase();
+    } else if (dto.type) {
+      type = dto.type.toUpperCase();
     }
 
-    const status = (dto.result || dto.status || 'SYSTEM').toUpperCase();
+    // Переопределяем direction если явно передан
+    if (dto.direction && dto.direction !== direction) {
+      direction = dto.direction.toUpperCase();
+    }
+
+    // ── Маппинг результата ────────────────────────────────────────────────────
+    // Фронтенд присылает result: answered | no_answer | promised_to_pay | refused | ...
+    // БД хранит status: ANSWERED | NO_ANSWER | BUSY | FAILED | OTHER | SYSTEM
+    const resultToStatus: Record<string, string> = {
+      answered: 'ANSWERED',
+      no_answer: 'NO_ANSWER',
+      promised_to_pay: 'ANSWERED', // ответил + обещал
+      refused: 'ANSWERED',         // ответил + отказался
+      wrong_number: 'FAILED',
+      busy: 'BUSY',
+      partial_payment: 'ANSWERED',
+      full_payment: 'ANSWERED',
+      callback_requested: 'ANSWERED',
+      other: 'OTHER',
+    };
+
+    let status = 'OTHER';
+    const rawResult = (dto.result || dto.status || 'other').toLowerCase();
+    if (resultToStatus[rawResult]) {
+      status = resultToStatus[rawResult];
+    } else {
+      status = rawResult.toUpperCase();
+    }
+
+    // Допустимые статусы в БД
+    const allowedStatuses = ['ANSWERED', 'NO_ANSWER', 'BUSY', 'FAILED', 'OTHER', 'SYSTEM'];
+    if (!allowedStatuses.includes(status)) {
+      status = 'OTHER';
+    }
+
+    // ── Комментарий ───────────────────────────────────────────────────────────
     const comment = dto.notes || dto.comment || '';
 
-    const result = await this.prisma.interaction.create({
+    const interaction = await this.prisma.interaction.create({
       data: {
         debtorId: dto.debtorId,
         userId,
@@ -41,20 +101,21 @@ export class InteractionsService {
       },
     });
 
-    // Publish event
+    // Публикуем событие
     this.natsClient.emit('interaction.created', {
-      id: result.id,
-      debtorId: result.debtorId,
-      userId: result.userId,
-      type: result.type,
-      direction: result.direction,
-      status: result.status,
-      comment: result.comment,
-      createdAt: result.createdAt.toISOString(),
+      id: interaction.id,
+      debtorId: interaction.debtorId,
+      userId: interaction.userId,
+      type: interaction.type,
+      direction: interaction.direction,
+      status: interaction.status,
+      comment: interaction.comment,
+      createdAt: interaction.createdAt.toISOString(),
     });
 
-    return result;
+    return interaction;
   }
+
 
   async findAllInteractions() {
     return this.prisma.interaction.findMany({
@@ -69,19 +130,36 @@ export class InteractionsService {
     });
 
     const userIds = [...new Set(interactions.map(i => i.userId).filter(id => id && id !== 'system'))];
-    
+
     let users: any[] = [];
     if (userIds.length > 0) {
-      users = await this.prisma.$queryRawUnsafe<any[]>(
-        `SELECT id, first_name as "firstName", last_name as "lastName" FROM auth.users WHERE id IN (${userIds.map(id => `'${id}'`).join(',')})`
-      );
+      users = await this.prisma.$queryRaw<any[]>`
+        SELECT id, first_name as "firstName", last_name as "lastName"
+        FROM auth.users
+        WHERE id = ANY(${userIds}::text[])
+      `;
     }
     const userMap = new Map(users.map(u => [u.id, u]));
 
+    // Результаты: маппинг статуса БД → result для фронтенда
+    const statusToResult: Record<string, string> = {
+      ANSWERED: 'answered',
+      NO_ANSWER: 'no_answer',
+      BUSY: 'busy',
+      FAILED: 'wrong_number',
+      OTHER: 'other',
+      SYSTEM: 'other',
+    };
+
     return interactions.map(i => {
       const user = userMap.get(i.userId);
-      const fullName = user ? `${user.lastName || ''} ${user.firstName || ''}`.trim() : (i.userId === 'system' ? 'Система' : 'Неизвестный');
-      
+      const fullName = user
+        ? `${user.lastName || ''} ${user.firstName || ''}`.trim()
+        : i.userId === 'system' || i.userId === 'system-contract-created' || i.userId.startsWith('system')
+          ? 'Система'
+          : 'Неизвестный';
+
+      // Тип: CALL + INBOUND/OUTBOUND → call_inbound / call_outbound
       let type = i.type.toLowerCase();
       if (type === 'call') {
         type = i.direction === 'INBOUND' ? 'call_inbound' : 'call_outbound';
@@ -89,7 +167,9 @@ export class InteractionsService {
         type = 'meeting';
       }
 
-      const result = i.status.toLowerCase();
+      // Не показываем системные взаимодействия в истории (они записываются при движении pipeline)
+      // но если явно запрашиваем — оставляем
+      const result = statusToResult[i.status] ?? i.status.toLowerCase();
 
       return {
         id: i.id,

@@ -32,6 +32,14 @@ export class InteractionsController {
     return this.interactionsService.createInteraction(createInteractionDto, userId);
   }
 
+  @Get('interactions/debtor/:debtorId')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Получить историю контактов по должнику' })
+  async findInteractionsByDebtor(@Param('debtorId') debtorId: string) {
+    return this.interactionsService.findInteractionsByDebtor(debtorId);
+  }
+
   @Get('interactions/:id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
@@ -47,14 +55,6 @@ export class InteractionsController {
   @ApiOperation({ summary: 'Удалить запись о контакте' })
   async deleteInteraction(@Param('id') id: string) {
     return this.interactionsService.deleteInteraction(id);
-  }
-
-  @Get('interactions/debtor/:debtorId')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'Получить историю контактов по должнику' })
-  async findInteractionsByDebtor(@Param('debtorId') debtorId: string) {
-    return this.interactionsService.findInteractionsByDebtor(debtorId);
   }
 
   // ─── SCRIPTS ────────────────────────────────────────────────────────────────
