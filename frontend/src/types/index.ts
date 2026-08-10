@@ -204,9 +204,10 @@ export interface CreateTaskDto {
 }
 
 export interface TaskFilters {
-  status?: TaskStatus;
-  priority?: TaskPriority;
+  status?: TaskStatus | string;
+  priority?: TaskPriority | string;
   assignedUserId?: string;
+  assignedToId?: string;
   debtorId?: string;
   from?: string;
   to?: string;

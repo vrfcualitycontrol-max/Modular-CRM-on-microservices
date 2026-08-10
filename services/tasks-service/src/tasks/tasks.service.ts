@@ -47,26 +47,59 @@ export class TasksService {
       where.assignedToId = query.assignedToId;
     }
     if (query.status) {
-      where.status = query.status;
+      // Нормализуем статус к UPPERCASE для сравнения с enum в БД
+      where.status = query.status.toUpperCase();
     }
     if (query.priority) {
-      where.priority = query.priority;
+      where.priority = query.priority.toUpperCase();
     }
     if (query.dueDateStart || query.dueDateEnd) {
       where.dueDate = {};
       if (query.dueDateStart) {
-        where.dueDate.gte = new Date(query.dueDateStart);
+        where.dueDate.gte = new Date(query.dueDateStart + 'T00:00:00Z');
       }
       if (query.dueDateEnd) {
-        where.dueDate.lte = new Date(query.dueDateEnd);
+        // Включаем весь последний день (до конца дня)
+        where.dueDate.lte = new Date(query.dueDateEnd + 'T23:59:59Z');
       }
     }
 
-    return this.prisma.task.findMany({
+    const tasks = await this.prisma.task.findMany({
       where,
       orderBy: { dueDate: 'asc' },
     });
+
+    // Обогащаем данными должника (cross-schema SQL)
+    const debtorIds = [...new Set(tasks.map(t => t.debtorId).filter(Boolean))];
+    let debtors: any[] = [];
+    if (debtorIds.length > 0) {
+      try {
+        debtors = await this.prisma.$queryRaw<any[]>`
+          SELECT id, first_name as "firstName", last_name as "lastName", middle_name as "middleName"
+          FROM debtors.debtors
+          WHERE id = ANY(${debtorIds}::text[])
+        `;
+      } catch (e) {
+        // Не критично — данные о должнике опциональны
+      }
+    }
+    const debtorMap = new Map(debtors.map(d => [d.id, d]));
+
+    const enriched = tasks.map(task => {
+      const d = debtorMap.get(task.debtorId);
+      return {
+        ...task,
+        debtor: d
+          ? { id: d.id, fullName: [d.lastName, d.firstName, d.middleName].filter(Boolean).join(' ') }
+          : task.debtorId
+          ? { id: task.debtorId, fullName: 'Должник' }
+          : null,
+      };
+    });
+
+    return enriched;
   }
+
 
   async findOneTask(id: string) {
     const task = await this.prisma.task.findUnique({
