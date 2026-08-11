@@ -90,21 +90,21 @@ function TaskListItem({ task, onComplete, onCancel }: {
   onComplete: (id: string) => void;
   onCancel: (id: string) => void;
 }) {
-  const status = STATUS_CONFIG[task.status];
-  const priority = PRIORITY_CONFIG[task.priority];
+  const status = STATUS_CONFIG[task.status] || { label: 'Неизвестно', icon: AlertCircle, color: 'text-gray-500' };
+  const priority = PRIORITY_CONFIG[task.priority] || { label: 'Обычный', variant: 'secondary' };
   const StatusIcon = status.icon;
-  const isOverdue = task.status === 'pending' && new Date(task.dueDate) < new Date();
-  const canAct = task.status === 'pending' || task.status === 'in_progress';
+  const isOverdue = (task.status === 'pending' || task.status === 'PENDING' || task.status === 'overdue' || task.status === 'OVERDUE') && new Date(task.dueDate) < new Date();
+  const canAct = ['pending', 'PENDING', 'in_progress', 'IN_PROGRESS'].includes(task.status);
 
   return (
-    <Card className={`transition-all ${task.status === 'completed' ? 'opacity-60' : ''}`}>
+    <Card className={`transition-all ${task.status === 'completed' || task.status === 'COMPLETED' ? 'opacity-60' : ''}`}>
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
           <StatusIcon className={`h-5 w-5 shrink-0 mt-0.5 ${status.color}`} />
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-start gap-2 mb-1.5">
               <span className="text-xs text-[hsl(var(--fg-muted))] font-medium">
-                {TYPE_LABELS[task.type]}
+                {TYPE_LABELS[task.type] || task.type}
               </span>
               <Badge variant={priority.variant} className="text-[10px]">
                 {priority.label}
@@ -114,7 +114,7 @@ function TaskListItem({ task, onComplete, onCancel }: {
               )}
             </div>
             <p className="text-sm font-medium text-[hsl(var(--fg))] leading-snug">
-              {task.description}
+              {task.description || task.title}
             </p>
             <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-[hsl(var(--fg-muted))]">
               {task.debtor && <span>👤 {task.debtor.fullName}</span>}
@@ -418,12 +418,12 @@ function CalendarView({ onComplete, onCancel }: {
 
 export default function TasksPage() {
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
-  const [statusFilter, setStatusFilter] = useState<string>('pending');
+  // 'all' | 'pending' | 'in_progress' | 'completed' | 'overdue'
+  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [createOpen, setCreateOpen] = useState(false);
 
-  const { data, isLoading } = useTasks({
-    status: statusFilter === 'all' ? undefined : (statusFilter as TaskStatus),
-    limit: 50,
+  const { data, isLoading, isFetching } = useTasks({
+    status: statusFilter === 'all' ? undefined : statusFilter,
   });
   const createTask = useCreateTask();
   const completeTask = useCompleteTask();
@@ -473,7 +473,11 @@ export default function TasksPage() {
           <h1 className="text-2xl font-bold text-[hsl(var(--fg))]">Задачи</h1>
           <p className="text-sm text-[hsl(var(--fg-muted))] mt-0.5">
             {viewMode === 'list'
-              ? (data ? `Показано: ${data.data.length} из ${data.total}` : 'Загрузка…')
+              ? isFetching
+                ? 'Обновление…'
+                : data
+                ? `Показано: ${data.data.length} из ${data.total}`
+                : 'Загрузка…'
               : 'Календарный вид'}
           </p>
         </div>
@@ -526,6 +530,7 @@ export default function TasksPage() {
               { value: 'pending', label: 'Ожидают' },
               { value: 'in_progress', label: 'В работе' },
               { value: 'completed', label: 'Выполнены' },
+              { value: 'overdue', label: 'Просрочены' },
             ].map((tab) => (
               <button
                 key={tab.value}

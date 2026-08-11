@@ -67,7 +67,8 @@ export const useTasks = (filters: TaskFilters = {}) =>
   useQuery({
     queryKey: ['tasks', filters],
     queryFn: () => tasksApi.list(filters),
-    staleTime: 30_000,
+    staleTime: 0,          // всегда свежие данные
+    gcTime: 60_000,
     placeholderData: (prev) => prev,
   });
 
@@ -133,6 +134,7 @@ export const useTasksCalendar = (year: number, month: number) => {
         }
         return map;
       }),
-    staleTime: 30_000,
+    staleTime: 0,
+    gcTime: 60_000,
   });
 };
