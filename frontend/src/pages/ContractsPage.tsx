@@ -29,6 +29,7 @@ const STATUS_BADGE: Record<ContractStatus, { label: string; variant: 'success' |
   paid: { label: 'Оплачен', variant: 'success' },
   written_off: { label: 'Списан', variant: 'secondary' },
   court: { label: 'Судебный', variant: 'danger' },
+  bankruptcy: { label: 'Банкротство', variant: 'danger' },
 };
 
 export default function ContractsPage() {

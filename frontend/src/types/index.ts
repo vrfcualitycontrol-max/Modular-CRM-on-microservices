@@ -161,6 +161,7 @@ export interface MoveCardDto {
 // ---------- Task ----------
 export interface Task {
   id: string;
+  title?: string;
   type: TaskType;
   description: string;
   status: TaskStatus;
@@ -171,8 +172,9 @@ export interface Task {
   debtor?: Pick<Debtor, 'id' | 'fullName'>;
   contractId?: string;
   assignedUserId?: string;
+  assignedToId?: string;
   assignedUser?: Pick<User, 'id' | 'fullName'>;
-  createdById: string;
+  createdById?: string;
   createdBy?: Pick<User, 'id' | 'fullName'>;
   comments?: TaskComment[];
   createdAt: string;
@@ -329,6 +331,15 @@ export interface PaginatedResponse<T> {
   page: number;
   limit: number;
   totalPages: number;
+  // Backend may wrap pagination in meta
+  meta?: {
+    total: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+  };
 }
 
 export interface ApiError {

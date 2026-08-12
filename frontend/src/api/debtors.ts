@@ -9,9 +9,30 @@ import type {
   PaginatedResponse,
 } from '@/types';
 
+/** Нормализует ответ: бэкенд отдаёт {data, meta:{total,...}} → {data, total, page, ...} */
+function normalizePaginated<T>(raw: any): PaginatedResponse<T> {
+  if (raw && raw.meta) {
+    return {
+      data: raw.data || [],
+      total: raw.meta.total ?? 0,
+      page: raw.meta.page ?? 1,
+      limit: raw.meta.pageSize ?? 10,
+      totalPages: raw.meta.totalPages ?? 1,
+    };
+  }
+  // Already flat format
+  return {
+    data: raw?.data || (Array.isArray(raw) ? raw : []),
+    total: raw?.total ?? (Array.isArray(raw) ? raw.length : 0),
+    page: raw?.page ?? 1,
+    limit: raw?.limit ?? 10,
+    totalPages: raw?.totalPages ?? 1,
+  };
+}
+
 export const debtorsApi = {
   list: (filters: DebtorFilters = {}) =>
-    api.get<PaginatedResponse<DebtorListItem>>('/debtors', { params: filters }).then((r) => r.data),
+    api.get<any>('/debtors', { params: filters }).then((r) => normalizePaginated<DebtorListItem>(r.data)),
 
   get: (id: string) => api.get<Debtor>(`/debtors/${id}`).then((r) => r.data),
 
@@ -30,7 +51,7 @@ export const debtorsApi = {
 // ---- Contracts standalone ----
 export const contractsApi = {
   list: (params?: { search?: string; status?: string; page?: number; limit?: number }) =>
-    api.get<PaginatedResponse<Contract>>('/debtors/contracts/all', { params }).then((r) => r.data),
+    api.get<any>('/debtors/contracts/all', { params }).then((r) => normalizePaginated<Contract>(r.data)),
 };
 
 // ---- Hooks ----
@@ -38,7 +59,7 @@ export const useDebtors = (filters: DebtorFilters = {}) =>
   useQuery({
     queryKey: ['debtors', filters],
     queryFn: () => debtorsApi.list(filters),
-    staleTime: 30_000,
+    staleTime: 0,
     placeholderData: (prev) => prev,
   });
 

@@ -75,9 +75,9 @@ const MONTH_NAMES = ['Январь', 'Февраль', 'Март', 'Апрель
 // ─── Schema ───────────────────────────────────────────────────────────────────
 
 const createSchema = z.object({
-  type: z.enum(['call', 'meeting', 'document', 'email', 'sms']),
+  type: z.string().min(1, 'Выберите тип'),
   description: z.string().min(3, 'Минимум 3 символа'),
-  priority: z.enum(['low', 'medium', 'high']),
+  priority: z.string().min(1, 'Выберите приоритет'),
   dueDate: z.string().min(1, 'Укажите срок'),
 });
 
@@ -587,7 +587,7 @@ export default function TasksPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Тип задачи</Label>
-                  <Select defaultValue="call" onValueChange={(v) => setValue('type', v as TaskType)}>
+                  <Select defaultValue="call" onValueChange={(v) => setValue('type', v)}>
                     <SelectTrigger id="task-type"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="call">📞 Звонок</SelectItem>
@@ -600,7 +600,7 @@ export default function TasksPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>Приоритет</Label>
-                  <Select defaultValue="medium" onValueChange={(v) => setValue('priority', v as TaskPriority)}>
+                  <Select defaultValue="medium" onValueChange={(v) => setValue('priority', v)}>
                     <SelectTrigger id="task-priority"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="high">🔴 Высокий</SelectItem>
