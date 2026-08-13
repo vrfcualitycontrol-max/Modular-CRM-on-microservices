@@ -122,7 +122,7 @@ export class DebtorsService {
     const registrationAddress = dto.registrationAddress || dto.address || '';
     const actualAddress = dto.actualAddress || dto.address || '';
 
-    const { fullName, address, notes, phone2, ...rest } = dto;
+    const { fullName, address, notes, phone2, birthDate, ...rest } = dto;
 
     const debtor = await this.prisma.debtor.create({
       data: {
@@ -130,6 +130,7 @@ export class DebtorsService {
         firstName,
         lastName,
         middleName: middleName || undefined,
+        birthDate: birthDate ? new Date(birthDate) : undefined,
         registrationAddress: registrationAddress || undefined,
         actualAddress: actualAddress || undefined,
         createdById: userId,
@@ -172,9 +173,13 @@ export class DebtorsService {
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      const updateData: any = { ...updateDebtorDto };
+      if (updateData.birthDate && typeof updateData.birthDate === 'string') {
+        updateData.birthDate = new Date(updateData.birthDate);
+      }
       const debtor = await tx.debtor.update({
         where: { id },
-        data: updateDebtorDto,
+        data: updateData,
       });
 
       if (historyEntries.length > 0) {
