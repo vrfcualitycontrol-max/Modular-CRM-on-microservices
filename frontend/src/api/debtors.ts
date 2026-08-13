@@ -31,8 +31,12 @@ function normalizePaginated<T>(raw: any): PaginatedResponse<T> {
 }
 
 export const debtorsApi = {
-  list: (filters: DebtorFilters = {}) =>
-    api.get<any>('/debtors', { params: filters }).then((r) => normalizePaginated<DebtorListItem>(r.data)),
+  list: (filters: DebtorFilters = {}) => {
+    // Маппинг: фронтенд использует limit, бэкенд принимает pageSize
+    const { limit, ...rest } = filters;
+    const params = { ...rest, pageSize: limit };
+    return api.get<any>('/debtors', { params }).then((r) => normalizePaginated<DebtorListItem>(r.data));
+  },
 
   get: (id: string) => api.get<Debtor>(`/debtors/${id}`).then((r) => r.data),
 

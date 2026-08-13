@@ -45,7 +45,7 @@ export default function DebtorsPage() {
   const filters: DebtorFilters = {
     search: debouncedSearch || undefined,
     page,
-    limit: PAGE_SIZE,
+    limit: PAGE_SIZE,  // будет отправлен как pageSize в API слое
   };
 
   const { data, isLoading, isFetching } = useDebtors(filters);
@@ -79,7 +79,7 @@ export default function DebtorsPage() {
     });
   }, [createDebtor, navigate, reset]);
 
-  const totalPages = data ? Math.ceil(data.total / PAGE_SIZE) : 1;
+  const totalPages = data?.totalPages ?? 1;
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
